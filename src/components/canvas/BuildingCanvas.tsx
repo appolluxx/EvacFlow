@@ -4,6 +4,8 @@ import { AgentSnapshot } from '../../types/agent';
 import { ScenarioType } from '../../types/scenario';
 import { SegmentManager } from '../../engine/congestion/SegmentManager';
 import { ZoomIn, ZoomOut, Maximize2, Crosshair, X, Sparkles } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatEdgeLabelByLang } from '../../i18n/translations';
 
 interface BuildingCanvasProps {
   building: BuildingData;
@@ -269,6 +271,7 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
   roomDelaysS,
   activePlanLabel = null,
 }) => {
+  const { t, lang } = useI18n();
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [scale, setScale] = useState(8.0);
   const [offset, setOffset] = useState({ x: 40, y: 20 });
@@ -292,8 +295,8 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
     const u = nodeMap.get(highlightedEdge.from);
     const v = nodeMap.get(highlightedEdge.to);
     if (!u || !v) return highlightedEdge.id;
-    return `${u.label} -> ${v.label}`;
-  }, [highlightedEdge, building.nodes]);
+    return formatEdgeLabelByLang(`${u.label} -> ${v.label}`, lang);
+  }, [highlightedEdge, building.nodes, lang]);
 
   // Compute model bounds for clean auto-fit
   const modelBounds = useMemo(() => {
@@ -984,7 +987,9 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
         if (remaining > 0) {
           ctx.font = 'bold 0.78px ui-sans-serif, system-ui, sans-serif';
           ctx.fillStyle = theme.stroke;
-          const statusLabel = roomDelay > 0 ? `${remaining} · +${roomDelay}s` : `${remaining} left`;
+          const remainingText =
+            lang === 'th' ? `${remaining} คน` : `${remaining} ${t.leftWord}`;
+          const statusLabel = roomDelay > 0 ? `${remaining} · +${roomDelay}s` : remainingText;
           ctx.fillText(statusLabel, node.x, node.y + (sub ? 1.25 : 0.85));
         }
 
@@ -1034,7 +1039,9 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
 
         ctx.font = '600 0.82px ui-sans-serif, system-ui, sans-serif';
         ctx.fillStyle = theme.stroke;
-        const statusLabel = roomDelay > 0 ? `${remaining} · +${roomDelay}s` : `${remaining} left`;
+        const remainingText =
+          lang === 'th' ? `${remaining} คน` : `${remaining} ${t.leftWord}`;
+        const statusLabel = roomDelay > 0 ? `${remaining} · +${roomDelay}s` : remainingText;
         ctx.fillText(statusLabel, px, py + 0.65);
       }
     }
@@ -1055,6 +1062,8 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
     highlightedEdge,
     roomStairAssignments,
     roomDelaysS,
+    lang,
+    t.leftWord,
   ]);
 
   return (
@@ -1063,7 +1072,7 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
       <div className="relative w-full h-[240px] sm:h-[380px] lg:h-[430px] xl:h-[450px] bg-[#0b0f19] overflow-hidden select-none">
         <canvas
           ref={canvasRef}
-          aria-label="2D building evacuation simulation floor plan"
+          aria-label={t.canvasAria}
           className="w-full h-full cursor-grab active:cursor-grabbing block"
           onWheel={handleWheel}
           onMouseDown={handleMouseDown}
@@ -1075,31 +1084,31 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
         {/* Top-left floating floor + bottleneck highlight pill */}
         <div className="pointer-events-none absolute top-3 left-3 max-w-[calc(100%-140px)] flex flex-wrap items-center gap-2">
           <div className="truncate px-2.5 py-1 rounded-md bg-[#131a2a]/92 border border-white/[0.1] text-xs font-medium text-slate-200">
-            {selectedFloor === 0 ? 'All Floors Overview' : `Floor ${selectedFloor}`}
-            <span className="hidden sm:inline text-slate-400"> · Drag to pan, scroll to zoom</span>
+            {selectedFloor === 0 ? t.allFloorsOverview : `${t.floorSinglePrefix} ${selectedFloor}`}
+            <span className="hidden sm:inline text-slate-400"> · {t.panZoomHint}</span>
           </div>
 
           {activePlanLabel && (
             <div
               title={activePlanLabel}
-              className="inline-flex items-center gap-1.5 truncate px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-xs font-medium text-emerald-200"
+              className="hidden sm:inline-flex items-center gap-1.5 truncate px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-xs font-medium text-emerald-200"
             >
               <Sparkles className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
-              <span className="truncate">Optimal Plan Active</span>
+              <span className="truncate">{t.optimalPlanBadge}</span>
             </div>
           )}
 
           {highlightedEdgeLabel && (
             <div className="pointer-events-auto inline-flex items-center gap-1.5 truncate px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-400/40 text-xs font-medium text-amber-200">
               <Crosshair className="w-3.5 h-3.5 shrink-0 text-amber-300" />
-              <span className="truncate">Segment: {highlightedEdgeLabel}</span>
+              <span className="truncate">{t.segmentPrefix} {highlightedEdgeLabel}</span>
               {onClearHighlight && (
                 <button
                   type="button"
                   onClick={onClearHighlight}
                   className="ml-0.5 p-0.5 rounded hover:bg-amber-400/20 text-amber-200 cursor-pointer"
-                  aria-label="Clear highlighted segment"
-                  title="Clear highlighted segment"
+                  aria-label={t.clearSegmentAria}
+                  title={t.clearSegmentAria}
                 >
                   <X className="w-3 h-3" />
                 </button>
@@ -1114,8 +1123,8 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
             type="button"
             onClick={() => setScale((s) => Math.min(45.0, s * 1.18))}
             className="p-1.5 rounded-md text-slate-300 hover:bg-[#1c253b] hover:text-slate-50 transition-colors cursor-pointer"
-            title="Zoom in"
-            aria-label="Zoom in"
+            title={t.zoomIn}
+            aria-label={t.zoomIn}
           >
             <ZoomIn className="w-4 h-4" />
           </button>
@@ -1123,8 +1132,8 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
             type="button"
             onClick={() => setScale((s) => Math.max(2.0, s * 0.84))}
             className="p-1.5 rounded-md text-slate-300 hover:bg-[#1c253b] hover:text-slate-50 transition-colors cursor-pointer"
-            title="Zoom out"
-            aria-label="Zoom out"
+            title={t.zoomOut}
+            aria-label={t.zoomOut}
           >
             <ZoomOut className="w-4 h-4" />
           </button>
@@ -1132,38 +1141,46 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
             type="button"
             onClick={autoFitView}
             className="p-1.5 rounded-md text-slate-300 hover:bg-[#1c253b] hover:text-slate-50 transition-colors cursor-pointer"
-            title="Fit floor plan to screen"
-            aria-label="Fit floor plan to screen"
+            title={t.fitScreen}
+            aria-label={t.fitScreen}
           >
             <Maximize2 className="w-4 h-4" />
           </button>
         </div>
       </div>
 
+      {/* Mobile Active Plan Strip (avoids covering canvas rooms on 390px screens) */}
+      {activePlanLabel && (
+        <div className="sm:hidden border-t border-white/[0.08] bg-[#131a2a] px-4 py-1.5 flex items-center gap-1.5 text-xs font-medium text-emerald-300">
+          <Sparkles className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">{t.optimalPlanBadge} · {activePlanLabel}</span>
+        </div>
+      )}
+
       {/* Clean Docked Legend Strip below canvas */}
       <div className="border-t border-white/[0.08] bg-[#131a2a] px-4 py-2.5 flex flex-wrap items-center justify-between gap-x-6 gap-y-2 text-xs text-slate-300">
         <div className="flex flex-wrap items-center gap-4">
-          <span className="font-semibold text-slate-100">Occupants:</span>
+          <span className="font-semibold text-slate-100">{t.occupantsLegendTitle}</span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-slate-400" />
-            Waiting to start
+            {t.waitingStartLegend}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-sky-400" />
-            Moving
+            {t.movingLegend}
           </span>
           <span className="inline-flex items-center gap-1.5">
             <span className="w-2.5 h-2.5 rounded-full bg-red-500" />
-            Queued (waiting for space)
+            {t.queuedLegend}
           </span>
         </div>
 
         {showHeatmap && (
           <div className="flex flex-wrap items-center gap-3">
-            <span className="font-semibold text-slate-100">Crowd Density (model thresholds):</span>
+            <span className="font-semibold text-slate-100">{t.densityLegendTitle}</span>
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-xs bg-emerald-500/60 border border-emerald-400/50" />
-              &lt;1.0 p/m²
+              &lt;1.0 {lang === 'th' ? 'คน/ตร.ม.' : 'p/m²'}
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-xs bg-amber-500/80" />
@@ -1175,7 +1192,7 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
             </span>
             <span className="inline-flex items-center gap-1">
               <span className="w-2.5 h-2.5 rounded-xs bg-red-500" />
-              &ge;3.0 Critical
+              &ge;3.0 {t.criticalWord}
             </span>
           </div>
         )}
@@ -1189,25 +1206,37 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-pink-500/20 border border-pink-400 shrink-0" />
                 <span>
-                  <strong className="text-pink-300">Pink · SW Stair:</strong> Assigned to Exit 1
+                  <strong className="text-pink-300">
+                    {lang === 'th' ? 'ชมพู · บันได SW:' : 'Pink · SW Stair:'}
+                  </strong>{' '}
+                  {lang === 'th' ? 'ลงทางออก 1' : 'Assigned to Exit 1'}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-emerald-500/20 border border-emerald-400 shrink-0" />
                 <span>
-                  <strong className="text-emerald-300">Green · NW Stair:</strong> Assigned to Exit 2
+                  <strong className="text-emerald-300">
+                    {lang === 'th' ? 'เขียว · บันได NW:' : 'Green · NW Stair:'}
+                  </strong>{' '}
+                  {lang === 'th' ? 'ลงทางออก 2' : 'Assigned to Exit 2'}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-blue-500/20 border border-blue-400 shrink-0" />
                 <span>
-                  <strong className="text-blue-300">Blue · NE Stair:</strong> Assigned to Exit 3
+                  <strong className="text-blue-300">
+                    {lang === 'th' ? 'น้ำเงิน · บันได NE:' : 'Blue · NE Stair:'}
+                  </strong>{' '}
+                  {lang === 'th' ? 'ลงทางออก 3' : 'Assigned to Exit 3'}
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-orange-500/20 border border-orange-400 shrink-0" />
                 <span>
-                  <strong className="text-orange-300">Orange · SE Stair:</strong> Assigned to Exit 4
+                  <strong className="text-orange-300">
+                    {lang === 'th' ? 'ส้ม · บันได SE:' : 'Orange · SE Stair:'}
+                  </strong>{' '}
+                  {lang === 'th' ? 'ลงทางออก 4' : 'Assigned to Exit 4'}
                 </span>
               </div>
             </>
@@ -1216,25 +1245,37 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-pink-500/20 border border-pink-400 shrink-0" />
                 <span>
-                  <strong className="text-pink-300">Pink · Exit 1:</strong> 6215–16, 6312–17
+                  <strong className="text-pink-300">
+                    {lang === 'th' ? 'ชมพู · ทางออก 1:' : 'Pink · Exit 1:'}
+                  </strong>{' '}
+                  6215–16, 6312–17
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-emerald-500/20 border border-emerald-400 shrink-0" />
                 <span>
-                  <strong className="text-emerald-300">Green · Exit 2:</strong> 621–23, 6217, 631–33, 6318
+                  <strong className="text-emerald-300">
+                    {lang === 'th' ? 'เขียว · ทางออก 2:' : 'Green · Exit 2:'}
+                  </strong>{' '}
+                  621–23, 6217, 631–33, 6318
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-blue-500/20 border border-blue-400 shrink-0" />
                 <span>
-                  <strong className="text-blue-300">Blue · Exit 3:</strong> 624–26, 634–36
+                  <strong className="text-blue-300">
+                    {lang === 'th' ? 'น้ำเงิน · ทางออก 3:' : 'Blue · Exit 3:'}
+                  </strong>{' '}
+                  624–26, 634–36
                 </span>
               </div>
               <div className="flex items-center gap-2 text-slate-300">
                 <span className="w-3 h-3 rounded-xs bg-orange-500/20 border border-orange-400 shrink-0" />
                 <span>
-                  <strong className="text-orange-300">Orange · Exit 4:</strong> 627–629, 6210–6214, 637–639, 6310–6311
+                  <strong className="text-orange-300">
+                    {lang === 'th' ? 'ส้ม · ทางออก 4:' : 'Orange · Exit 4:'}
+                  </strong>{' '}
+                  627–629, 6210–6214, 637–639, 6310–6311
                 </span>
               </div>
             </>

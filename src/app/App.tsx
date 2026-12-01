@@ -29,6 +29,12 @@ import { AnalyticsDashboard } from '../components/dashboard/AnalyticsDashboard';
 import { BatchModal } from '../components/dashboard/BatchModal';
 import { SerializationUtil } from '../utils/serialization';
 import { CsvExporter } from '../utils/exportCsv';
+import { useI18n } from '../i18n/I18nContext';
+import {
+  formatBuildingNameByLang,
+  formatScenarioNameByLang,
+  formatOptimizerCandidateCopy,
+} from '../i18n/translations';
 import {
   Building2,
   CheckCircle2,
@@ -42,6 +48,7 @@ import {
 } from 'lucide-react';
 
 export const App: React.FC = () => {
+  const { lang, setLang, t } = useI18n();
   // 1. Building Dataset Selection
   const [selectedBuildingId, setSelectedBuildingId] = useState<string>(
     'building-6-courtyard-model'
@@ -77,7 +84,8 @@ export const App: React.FC = () => {
   const [showValidationDetails, setShowValidationDetails] = useState<boolean>(false);
   const [importFeedback, setImportFeedback] = useState<{
     type: 'success' | 'error';
-    message: string;
+    buildingName?: string;
+    errorDetail?: string;
   } | null>(null);
 
   // Editable Strategy Parameters
@@ -99,7 +107,9 @@ export const App: React.FC = () => {
   const [roomStairAssignments, setRoomStairAssignments] = useState<Record<string, string>>({});
   const [roomExitAssignments, setRoomExitAssignments] = useState<Record<string, string>>({});
   const [roomDelaysS, setRoomDelaysS] = useState<Record<string, number>>({});
-  const [appliedPlanMeta, setAppliedPlanMeta] = useState<{ id: string; name: string } | null>(null);
+  const [appliedPlanCandidate, setAppliedPlanCandidate] = useState<OptimizationCandidate | null>(
+    null
+  );
 
   // Least-Bottleneck Optimizer State
   const [optimizationReport, setOptimizationReport] = useState<OptimizationReport | null>(null);
@@ -121,7 +131,7 @@ export const App: React.FC = () => {
     setRoomStairAssignments({});
     setRoomExitAssignments({});
     setRoomDelaysS({});
-    setAppliedPlanMeta(null);
+    setAppliedPlanCandidate(null);
   }, []);
 
   const handleBuildingChange = (buildingId: string) => {
@@ -156,7 +166,7 @@ export const App: React.FC = () => {
       });
       setFloorDelaysS(nextDelays);
     }
-    setConfigNotice('Model switched');
+    setConfigNotice(t.modelSwitched);
   };
 
   useEffect(() => {
@@ -396,7 +406,11 @@ export const App: React.FC = () => {
 
     setIsOptimizing(true);
     setOptimizerError(null);
-    setOptimizerProgress({ completed: 0, total: 10, label: 'Initializing escape search...' });
+    setOptimizerProgress({
+      completed: 0,
+      total: 10,
+      label: lang === 'th' ? 'กำลังเริ่มค้นหาเส้นทางอพยพ...' : 'Initializing escape search...',
+    });
     document
       .getElementById('bottleneck-optimizer-section')
       ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
@@ -421,7 +435,9 @@ export const App: React.FC = () => {
         } else if (msg.type === 'ERROR') {
           worker.terminate();
           optimizerWorkerRef.current = null;
-          setOptimizerError(msg.error || 'Optimization failed.');
+          setOptimizerError(
+            msg.error || (lang === 'th' ? 'การประมวลผลล้มเหลว' : 'Optimization failed.')
+          );
           setIsOptimizing(false);
         }
       };
@@ -429,7 +445,9 @@ export const App: React.FC = () => {
       worker.onerror = (err) => {
         worker.terminate();
         optimizerWorkerRef.current = null;
-        setOptimizerError(err.message || 'Optimizer worker failed.');
+        setOptimizerError(
+          err.message || (lang === 'th' ? 'Worker ประมวลผลล้มเหลว' : 'Optimizer worker failed.')
+        );
         setIsOptimizing(false);
       };
 
@@ -449,13 +467,19 @@ export const App: React.FC = () => {
           });
           setOptimizationReport(res);
         } catch (err) {
-          setOptimizerError(err instanceof Error ? err.message : 'Optimization failed.');
+          setOptimizerError(
+            err instanceof Error
+              ? err.message
+              : lang === 'th'
+                ? 'การประมวลผลล้มเหลว'
+                : 'Optimization failed.'
+          );
         } finally {
           setIsOptimizing(false);
         }
       }, 20);
     }
-  }, [validation.isValid, isOptimizing, buildConfig, activeBuilding, seed]);
+  }, [validation.isValid, isOptimizing, buildConfig, activeBuilding, seed, lang]);
 
   const handleApplyCandidate = useCallback(
     (candidate: OptimizationCandidate, autoPlay: boolean) => {
@@ -466,18 +490,18 @@ export const App: React.FC = () => {
       setRoomStairAssignments(candidate.roomStairAssignments);
       setRoomExitAssignments(candidate.roomExitAssignments);
       setRoomDelaysS(candidate.roomDelaysS);
-      setAppliedPlanMeta({ id: candidate.id, name: candidate.name });
-      setConfigNotice('Optimal plan applied');
+      setAppliedPlanCandidate(candidate);
+      setConfigNotice(t.optimalPlanApplied);
       canvasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     },
-    []
+    [t.optimalPlanApplied]
   );
 
   const handleClearAppliedPlan = useCallback(() => {
     clearAppliedOverrides();
     setScenario('BASELINE');
-    setConfigNotice('Default plan restored');
-  }, [clearAppliedOverrides]);
+    setConfigNotice(t.defaultPlanRestored);
+  }, [clearAppliedOverrides, t.defaultPlanRestored]);
 
   // JSON Import / Export
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -513,12 +537,12 @@ export const App: React.FC = () => {
         setBatchResults([]);
         setImportFeedback({
           type: 'success',
-          message: `Imported "${res.data.metadata.name}" successfully.`,
+          buildingName: res.data.metadata.name,
         });
       } else {
         setImportFeedback({
           type: 'error',
-          message: `Import failed: ${res.error || 'Invalid building JSON.'}`,
+          errorDetail: res.error,
         });
       }
     };
@@ -536,18 +560,21 @@ export const App: React.FC = () => {
 
   const isCompleted = engineRef.current?.isCompleted() ?? false;
   const hasStarted = metrics.timeS > 0;
+  const appliedPlanDisplayName = appliedPlanCandidate
+    ? formatOptimizerCandidateCopy(appliedPlanCandidate, lang).name
+    : null;
 
   return (
     <div className="min-h-screen bg-[#0b0f19] text-slate-50 flex flex-col overflow-x-hidden">
       {/* Top Bar */}
       <header className="bg-[#131a2a] border-b border-white/[0.08] sticky top-0 z-40">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2 sm:py-2.5 flex flex-wrap items-center justify-between gap-2">
           {/* Brand */}
-          <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-400/35 text-blue-300 flex items-center justify-center">
+          <div className="flex items-center gap-2 sm:gap-2.5 shrink-0">
+            <div className="w-7 h-7 sm:w-8 sm:h-8 rounded-lg bg-blue-600/20 border border-blue-400/35 text-blue-300 flex items-center justify-center">
               <Building2 className="w-4 h-4" />
             </div>
-            <span className="font-bold text-base tracking-tight text-slate-50">
+            <span className="font-bold text-sm sm:text-base tracking-tight text-slate-50">
               EvacFlow
             </span>
             <div className="h-5 w-px bg-white/[0.1] hidden sm:block ml-0.5" />
@@ -556,7 +583,7 @@ export const App: React.FC = () => {
           {/* Building Selector + Validation Badge */}
           <div className="order-3 sm:order-none w-full sm:w-auto flex items-center gap-2 min-w-0 sm:flex-1">
             <label htmlFor="building-model-select" className="sr-only">
-              Building Model
+              {t.buildingModelAria}
             </label>
             <select
               id="building-model-select"
@@ -564,47 +591,43 @@ export const App: React.FC = () => {
               onChange={(e) => handleBuildingChange(e.target.value)}
               className="bg-[#0b0f19] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-100 truncate flex-1 sm:flex-initial sm:max-w-xs hover:bg-[#1c253b] transition-colors cursor-pointer"
             >
-              <option value="building-6-courtyard-model">
-                Courtyard 4-Zone School (Building 6 Layout)
-              </option>
-              <option value="synthetic-school-3f-756">
-                Standard 3-Story School (756 Occupants)
-              </option>
+              <option value="building-6-courtyard-model">{t.optBuilding6}</option>
+              <option value="synthetic-school-3f-756">{t.optDefaultSchool}</option>
               {customBuilding && (
                 <option value={customBuilding.metadata.id}>
-                  Imported: {customBuilding.metadata.name}
+                  {t.importedPrefix} {customBuilding.metadata.name}
                 </option>
               )}
             </select>
 
             {validation.isValid ? (
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-medium shrink-0">
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-xs font-medium shrink-0 whitespace-nowrap">
                 <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
-                <span className="hidden sm:inline">Graph</span> Valid
+                <span className="hidden sm:inline">{t.graphLabel}</span> {t.validText}
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowValidationDetails((v) => !v)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-500/15 border border-red-400/35 text-red-200 text-[11px] font-semibold hover:bg-red-500/25 transition-colors shrink-0 cursor-pointer"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-500/15 border border-red-400/35 text-red-200 text-xs font-semibold hover:bg-red-500/25 transition-colors shrink-0 cursor-pointer whitespace-nowrap"
               >
                 <AlertCircle className="w-3.5 h-3.5 text-red-400" />
-                {validation.issues.length} Issue(s)
+                {validation.issues.length} {t.issuesCountSuffix}
               </button>
             )}
           </div>
 
-          {/* Right: File & Batch Actions */}
-          <div className="flex items-center gap-2 shrink-0">
+          {/* Right: File & Batch Actions + Language Switcher */}
+          <div className="flex items-center gap-1 sm:gap-1.5 lg:gap-2 shrink-0">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer"
-              title="Import building JSON"
-              aria-label="Import building JSON"
+              className="inline-flex items-center gap-1.5 px-1.5 py-1.5 sm:px-2.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              title={t.importJsonTitle}
+              aria-label={t.importJsonTitle}
             >
               <Upload className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Import JSON</span>
+              <span className="hidden md:inline">{t.importJson}</span>
             </button>
             <input
               ref={fileInputRef}
@@ -617,48 +640,80 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer"
-              title="Export building JSON"
-              aria-label="Export building JSON"
+              className="inline-flex items-center gap-1.5 px-1.5 py-1.5 sm:px-2.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              title={t.exportJsonTitle}
+              aria-label={t.exportJsonTitle}
             >
               <Download className="w-3.5 h-3.5" />
-              <span className="hidden md:inline">Export JSON</span>
+              <span className="hidden md:inline">{t.exportJson}</span>
             </button>
 
             <button
               type="button"
               onClick={handleExportRunCsv}
               disabled={!validation.isValid}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
-              title="Export full scenario run metrics as CSV"
-              aria-label="Export run summary CSV"
+              className="inline-flex items-center gap-1.5 px-1.5 py-1.5 sm:px-2.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
+              title={t.runCsvTitle}
+              aria-label={t.runCsvTitle}
             >
               <FileSpreadsheet className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Run CSV</span>
+              <span className="hidden sm:inline">{t.runCsv}</span>
             </button>
 
             <button
               type="button"
               onClick={handleRunOptimizer}
               disabled={!validation.isValid || isOptimizing}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-emerald-400/35 bg-emerald-600/15 text-emerald-200 hover:bg-emerald-600/25 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
-              title="Find least-bottleneck evacuation plan"
-              aria-label="Find least-bottleneck escape plan"
+              className="inline-flex items-center gap-1.5 px-1.5 py-1.5 sm:px-2.5 text-xs font-medium rounded-lg border border-emerald-400/35 bg-emerald-600/15 text-emerald-200 hover:bg-emerald-600/25 hover:text-white disabled:opacity-40 transition-colors cursor-pointer whitespace-nowrap"
+              title={t.optimizeBtnTitle}
+              aria-label={t.optimizeBtnTitle}
             >
               <Sparkles className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Optimize</span>
+              <span className="hidden sm:inline">{t.optimizeBtn}</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsBatchModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-400/35 bg-blue-600/20 text-blue-200 hover:bg-blue-600/30 hover:text-white transition-colors cursor-pointer"
-              title="Batch compare strategies"
-              aria-label="Open batch strategy comparison"
+              className="inline-flex items-center gap-1.5 px-1.5 py-1.5 sm:px-2.5 text-xs font-semibold rounded-lg border border-blue-400/35 bg-blue-600/20 text-blue-200 hover:bg-blue-600/30 hover:text-white transition-colors cursor-pointer whitespace-nowrap"
+              title={t.batchCompareTitle}
+              aria-label={t.batchCompareTitle}
             >
               <BarChart3 className="w-3.5 h-3.5" />
-              <span className="hidden sm:inline">Batch Compare</span>
+              <span className="hidden sm:inline">{t.batchCompare}</span>
             </button>
+
+            {/* EN / ไทย Language Toggle */}
+            <div
+              role="group"
+              aria-label="Language toggle"
+              className="inline-flex items-center p-0.5 rounded-lg bg-[#0b0f19] border border-white/[0.08] shrink-0"
+            >
+              <button
+                type="button"
+                onClick={() => setLang('en')}
+                aria-pressed={lang === 'en'}
+                className={`px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  lang === 'en'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
+                }`}
+              >
+                EN
+              </button>
+              <button
+                type="button"
+                onClick={() => setLang('th')}
+                aria-pressed={lang === 'th'}
+                className={`px-2 py-1 text-xs font-semibold rounded-md transition-colors cursor-pointer whitespace-nowrap ${
+                  lang === 'th'
+                    ? 'bg-blue-600 text-white'
+                    : 'text-slate-400 hover:text-slate-100'
+                }`}
+              >
+                ไทย
+              </button>
+            </div>
           </div>
         </div>
       </header>
@@ -674,12 +729,20 @@ export const App: React.FC = () => {
                 : 'bg-red-500/15 border-red-400/35 text-red-200'
             }`}
           >
-            <span className="font-medium">{importFeedback.message}</span>
+            <span className="font-medium">
+              {importFeedback.type === 'success'
+                ? lang === 'th'
+                  ? `นำเข้า "${importFeedback.buildingName}" สำเร็จแล้ว`
+                  : `Imported "${importFeedback.buildingName}" successfully.`
+                : lang === 'th'
+                  ? `นำเข้าไม่สำเร็จ: ${importFeedback.errorDetail || t.importFailedDefault}`
+                  : `Import failed: ${importFeedback.errorDetail || t.importFailedDefault}`}
+            </span>
             <button
               type="button"
               onClick={() => setImportFeedback(null)}
               className="p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
-              aria-label="Dismiss notification"
+              aria-label={t.dismissNotice}
             >
               <X className="w-3.5 h-3.5" />
             </button>
@@ -689,9 +752,7 @@ export const App: React.FC = () => {
         {/* Validation Details Panel */}
         {!validation.isValid && (showValidationDetails || validation.issues.length > 0) && (
           <div className="bg-red-500/10 border border-red-400/35 rounded-xl p-4 space-y-2">
-            <h2 className="text-xs font-bold text-red-200">
-              Building Graph Validation Errors — Fix before running simulation
-            </h2>
+            <h2 className="text-xs font-bold text-red-200">{t.validationErrTitle}</h2>
             <ul className="space-y-1 text-xs text-red-300">
               {validation.issues.map((issue, idx) => (
                 <li key={idx}>
@@ -740,7 +801,7 @@ export const App: React.FC = () => {
               onClearHighlight={() => setHighlightedEdgeId(null)}
               roomStairAssignments={roomStairAssignments}
               roomDelaysS={roomDelaysS}
-              activePlanLabel={appliedPlanMeta?.name ?? null}
+              activePlanLabel={appliedPlanDisplayName}
             />
           </div>
 
@@ -752,9 +813,8 @@ export const App: React.FC = () => {
                 clearAppliedOverrides();
                 setScenario(sc);
                 setHighlightedEdgeId(null);
-                const label =
-                  sc === 'BASELINE' ? 'Baseline' : sc === 'ZONING' ? 'Zoning' : 'Staggered';
-                setConfigNotice(`Reset for ${label}`);
+                const label = formatScenarioNameByLang(sc, lang);
+                setConfigNotice(lang === 'th' ? `รีเซ็ต: ${label}` : `Reset for ${label}`);
               }}
               availableZones={availableZones}
               availableStairwells={availableStairwells}
@@ -762,19 +822,19 @@ export const App: React.FC = () => {
               onZoneAssignmentChange={(zoneId, stairwellId) => {
                 clearAppliedOverrides();
                 setZoneAssignments((prev) => ({ ...prev, [zoneId]: stairwellId }));
-                setConfigNotice('Zone updated');
+                setConfigNotice(t.zoneUpdated);
               }}
               availableFloors={availableFloors}
               floorDelaysS={floorDelaysS}
               onFloorDelayChange={(floor, delayS) => {
                 clearAppliedOverrides();
                 setFloorDelaysS((prev) => ({ ...prev, [floor]: delayS }));
-                setConfigNotice('Delay updated');
+                setConfigNotice(t.delayUpdated);
               }}
               seed={seed}
               onSeedChange={(s) => {
                 setSeed(s);
-                setConfigNotice('Seed updated');
+                setConfigNotice(t.seedUpdated);
               }}
               walkingSpeedMin={walkingSpeedMin}
               walkingSpeedMax={walkingSpeedMax}
@@ -783,13 +843,13 @@ export const App: React.FC = () => {
                 setWalkingSpeedMin(minS);
                 setWalkingSpeedMax(maxS);
                 setStairSpeedFactor(stairF);
-                setConfigNotice('Speed updated');
+                setConfigNotice(t.speedUpdated);
               }}
               metrics={metrics}
               isCompleted={isCompleted}
               isPlaying={isPlaying}
               configNotice={configNotice}
-              appliedPlanName={appliedPlanMeta?.name ?? null}
+              appliedPlanName={appliedPlanDisplayName}
               hasCustomRoomWaves={Object.keys(roomDelaysS).length > 0}
               onClearAppliedPlan={handleClearAppliedPlan}
             />
@@ -813,7 +873,7 @@ export const App: React.FC = () => {
           isOptimizing={isOptimizing}
           optimizerProgress={optimizerProgress}
           optimizerError={optimizerError}
-          appliedCandidateId={appliedPlanMeta?.id ?? null}
+          appliedCandidateId={appliedPlanCandidate?.id ?? null}
           onRunOptimizer={handleRunOptimizer}
           onApplyCandidate={handleApplyCandidate}
           onClearAppliedPlan={handleClearAppliedPlan}
@@ -839,16 +899,13 @@ export const App: React.FC = () => {
       <footer className="border-t border-white/[0.08] bg-[#131a2a] mt-4">
         <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <span>
-            EvacFlow · Dataset:{' '}
+            EvacFlow · {t.footerDataset}{' '}
             <strong className="font-medium text-slate-200">
-              {activeBuilding.metadata.name}
+              {formatBuildingNameByLang(activeBuilding.metadata.id, activeBuilding.metadata.name, lang)}
             </strong>{' '}
             ({activeBuilding.metadata.source})
           </span>
-          <span>
-            Simplified research prototype (not empirically validated or an official emergency
-            plan).
-          </span>
+          <span>{t.footerDisclaimer}</span>
         </div>
       </footer>
     </div>

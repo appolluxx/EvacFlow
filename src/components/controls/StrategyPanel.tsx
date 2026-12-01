@@ -2,6 +2,8 @@ import React, { useState } from 'react';
 import { ScenarioType } from '../../types/scenario';
 import { SimulationMetrics } from '../../types/results';
 import { Shuffle, ChevronDown, ChevronRight } from 'lucide-react';
+import { useI18n } from '../../i18n/I18nContext';
+import { formatZoneLabelByLang, formatTargetLabelByLang } from '../../i18n/translations';
 
 interface StrategyPanelProps {
   scenario: ScenarioType;
@@ -28,42 +30,20 @@ interface StrategyPanelProps {
   onClearAppliedPlan?: () => void;
 }
 
-const SCENARIO_OPTIONS: {
-  id: ScenarioType;
-  title: string;
-  description: string;
-}[] = [
-  {
-    id: 'BASELINE',
-    title: 'Baseline (Simultaneous)',
-    description: 'All occupants depart together using the shortest route to any exit.',
-  },
-  {
-    id: 'ZONING',
-    title: 'Zoning (Assigned Stairs)',
-    description: 'Each building zone is routed strictly through its assigned stairwell.',
-  },
-  {
-    id: 'STAGGERED',
-    title: 'Staggered (Phased Floors)',
-    description: 'Shortest routes with delayed departure timing configured per floor.',
-  },
-];
-
-const ZONE_DISPLAY: Record<string, { label: string; dotClass: string }> = {
-  ZONE_GREEN: { label: 'Green Zone (NW)', dotClass: 'bg-emerald-400' },
-  ZONE_BLUE: { label: 'Blue Zone (NE)', dotClass: 'bg-sky-400' },
-  ZONE_PINK: { label: 'Pink Zone (SW)', dotClass: 'bg-pink-400' },
-  ZONE_ORANGE: { label: 'Orange Zone (SE)', dotClass: 'bg-orange-400' },
-  ZONE_WEST: { label: 'West Zone', dotClass: 'bg-indigo-400' },
-  ZONE_EAST: { label: 'East Zone', dotClass: 'bg-teal-400' },
+const ZONE_DOT_CLASSES: Record<string, string> = {
+  ZONE_GREEN: 'bg-emerald-400',
+  ZONE_BLUE: 'bg-sky-400',
+  ZONE_PINK: 'bg-pink-400',
+  ZONE_ORANGE: 'bg-orange-400',
+  ZONE_WEST: 'bg-indigo-400',
+  ZONE_EAST: 'bg-teal-400',
 };
 
-function formatStairLabel(stairId: string): string {
+function formatStairRaw(stairId: string): string {
   return stairId
     .replace('stair_', 'Stairwell ')
     .replace(/_/g, ' ')
-    .toUpperCase();
+    .replace(/\b([a-z]+)$/i, (m) => m.toUpperCase());
 }
 
 export const StrategyPanel: React.FC<StrategyPanelProps> = ({
@@ -90,7 +70,14 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
   hasCustomRoomWaves = false,
   onClearAppliedPlan,
 }) => {
+  const { t, lang } = useI18n();
   const [showPhysics, setShowPhysics] = useState(false);
+
+  const scenarioOptions: { id: ScenarioType; title: string; description: string }[] = [
+    { id: 'BASELINE', title: t.baselineTitle, description: t.baselineDesc },
+    { id: 'ZONING', title: t.zoningTitle, description: t.zoningDesc },
+    { id: 'STAGGERED', title: t.staggeredTitle, description: t.staggeredDesc },
+  ];
 
   const evacPct =
     metrics.totalOccupants > 0
@@ -102,7 +89,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       {/* Strategy Selector */}
       <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <h2 className="text-sm font-semibold text-slate-50">Evacuation Strategy</h2>
+          <h2 className="text-sm font-semibold text-slate-50">{t.evacStrategyTitle}</h2>
           {configNotice && (
             <span className="text-[11px] font-medium text-blue-300 bg-blue-500/15 border border-blue-400/30 px-2 py-0.5 rounded">
               {configNotice}
@@ -113,7 +100,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
         {appliedPlanName && (
           <div className="rounded-lg bg-emerald-500/10 border border-emerald-400/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
             <span className="font-medium text-emerald-200 truncate" title={appliedPlanName}>
-              Optimized: {appliedPlanName}
+              {t.optimizedBannerPrefix} {appliedPlanName}
             </span>
             {onClearAppliedPlan && (
               <button
@@ -121,14 +108,14 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                 onClick={onClearAppliedPlan}
                 className="text-[11px] font-semibold text-emerald-300 hover:text-white underline shrink-0 cursor-pointer"
               >
-                Reset
+                {t.resetShort}
               </button>
             )}
           </div>
         )}
 
-        <div className="space-y-2" role="radiogroup" aria-label="Evacuation strategy">
-          {SCENARIO_OPTIONS.map((opt) => {
+        <div className="space-y-2" role="radiogroup" aria-label={t.evacStrategyTitle}>
+          {scenarioOptions.map((opt) => {
             const active = scenario === opt.id;
             return (
               <button
@@ -146,7 +133,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                 <div className="flex items-center justify-between">
                   <span className="text-xs font-semibold text-slate-50">{opt.title}</span>
                   <span
-                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
+                    className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
                       active ? 'border-blue-500 bg-blue-500' : 'border-slate-600'
                     }`}
                   >
@@ -165,28 +152,28 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       {/* Contextual Strategy Settings */}
       {scenario === 'ZONING' && availableZones.length > 0 && (
         <div className="p-4 space-y-2.5 bg-[#0b0f19]/40">
-          <h3 className="text-xs font-semibold text-slate-200">Zone Stairwell Assignments</h3>
+          <h3 className="text-xs font-semibold text-slate-200">{t.zoneAssignmentsTitle}</h3>
           <div className="space-y-2">
             {availableZones.map((zoneId) => {
-              const info = ZONE_DISPLAY[zoneId] ?? { label: zoneId, dotClass: 'bg-slate-400' };
+              const dotClass = ZONE_DOT_CLASSES[zoneId] ?? 'bg-slate-400';
               return (
                 <div key={zoneId} className="flex items-center justify-between gap-2">
                   <label
                     htmlFor={`zone-select-${zoneId}`}
                     className="inline-flex items-center gap-2 text-xs font-medium text-slate-300"
                   >
-                    <span className={`w-2.5 h-2.5 rounded-xs ${info.dotClass}`} />
-                    {info.label}
+                    <span className={`w-2.5 h-2.5 rounded-xs ${dotClass}`} />
+                    {formatZoneLabelByLang(zoneId, lang)}
                   </label>
                   <select
                     id={`zone-select-${zoneId}`}
                     value={zoneAssignments[zoneId] || ''}
                     onChange={(e) => onZoneAssignmentChange(zoneId, e.target.value)}
-                    className="h-7 bg-[#1c253b] border border-white/[0.1] rounded-md px-2 text-xs text-slate-100 font-medium"
+                    className="h-7 bg-[#1c253b] border border-white/[0.1] rounded-md px-2 text-xs text-slate-100 font-medium cursor-pointer"
                   >
                     {availableStairwells.map((sw) => (
                       <option key={sw} value={sw}>
-                        {formatStairLabel(sw)}
+                        {formatTargetLabelByLang(formatStairRaw(sw), lang)}
                       </option>
                     ))}
                   </select>
@@ -201,14 +188,15 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
         <div className="p-4 space-y-2.5 bg-[#0b0f19]/40">
           <div className="flex items-center justify-between">
             <h3 className="text-xs font-semibold text-slate-200">
-              {hasCustomRoomWaves ? 'Per-Room Departure Waves Active' : 'Floor Departure Delays'}
+              {hasCustomRoomWaves ? t.roomWavesActiveTitle : t.floorDelaysTitle}
             </h3>
-            {!hasCustomRoomWaves && <span className="text-[11px] text-slate-400">seconds</span>}
+            {!hasCustomRoomWaves && (
+              <span className="text-[11px] text-slate-400">{t.secondsUnitShort}</span>
+            )}
           </div>
           {hasCustomRoomWaves ? (
             <p className="text-[11px] text-emerald-300/90 leading-relaxed">
-              Individual room departure waves (+0s onward) are active on top of floor base timings
-              — see Escape Action Plan below or click Reset to edit uniform floor delays.
+              {t.roomWavesActiveDesc}
             </p>
           ) : (
             <>
@@ -222,7 +210,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                       htmlFor={`delay-floor-${floor}`}
                       className="block text-[11px] font-medium text-slate-400 mb-1"
                     >
-                      Floor {floor}
+                      {t.floorWord} {floor}
                     </label>
                     <div className="flex items-center gap-1">
                       <input
@@ -242,9 +230,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                   </div>
                 ))}
               </div>
-              <p className="text-[11px] text-slate-400">
-                Analysis parameter only — not a directive for real emergencies.
-              </p>
+              <p className="text-[11px] text-slate-400">{t.delayCaveat}</p>
             </>
           )}
         </div>
@@ -254,7 +240,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
           <label htmlFor="sim-seed-input" className="text-xs font-semibold text-slate-200">
-            Random Seed
+            {t.randomSeedLabel}
           </label>
           <div className="flex items-center gap-1.5">
             <input
@@ -268,8 +254,8 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
               type="button"
               onClick={() => onSeedChange(Math.floor(1000 + Math.random() * 9000))}
               className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-white/[0.08] bg-[#1c253b] text-slate-300 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer"
-              title="Generate random seed"
-              aria-label="Generate random seed"
+              title={t.generateSeedTitle}
+              aria-label={t.generateSeedTitle}
             >
               <Shuffle className="w-3.5 h-3.5" />
             </button>
@@ -288,7 +274,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
             ) : (
               <ChevronRight className="w-3.5 h-3.5" />
             )}
-            Walking Speed &amp; Stair Parameters
+            {t.physicsToggleLabel}
           </button>
 
           {showPhysics && (
@@ -296,7 +282,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
               <div className="grid grid-cols-2 gap-2">
                 <div>
                   <label htmlFor="speed-min-input" className="block text-[11px] text-slate-400 mb-1">
-                    Min Speed (m/s)
+                    {t.minSpeedLabel}
                   </label>
                   <input
                     id="speed-min-input"
@@ -317,7 +303,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                 </div>
                 <div>
                   <label htmlFor="speed-max-input" className="block text-[11px] text-slate-400 mb-1">
-                    Max Speed (m/s)
+                    {t.maxSpeedLabel}
                   </label>
                   <input
                     id="speed-max-input"
@@ -339,7 +325,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
               </div>
               <div className="flex items-center justify-between gap-2">
                 <label htmlFor="stair-factor-input" className="text-[11px] text-slate-400">
-                  Stair Speed Factor
+                  {t.stairFactorLabel}
                 </label>
                 <input
                   id="stair-factor-input"
@@ -366,7 +352,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       {/* Live Occupant Status */}
       <div className="p-4 space-y-3 mt-auto">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-slate-200">Live Occupant Status</h3>
+          <h3 className="text-xs font-semibold text-slate-200">{t.liveStatusTitle}</h3>
           <span
             className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
               isCompleted
@@ -379,18 +365,18 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
             }`}
           >
             {isCompleted
-              ? 'Completed'
+              ? t.statusCompleted
               : isPlaying
-                ? 'Running'
+                ? t.statusRunning
                 : metrics.timeS > 0
-                  ? 'Paused'
-                  : 'Ready'}
+                  ? t.statusPaused
+                  : t.statusReady}
           </span>
         </div>
 
         <div>
           <div className="flex justify-between text-xs mb-1.5 tabular-nums">
-            <span className="text-slate-400">Evacuated</span>
+            <span className="text-slate-400">{t.evacuatedWord}</span>
             <span className="font-mono font-semibold text-slate-100">
               {metrics.evacuatedCount} / {metrics.totalOccupants} ({evacPct}%)
             </span>
@@ -405,19 +391,19 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
 
         <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
           <div className="px-2.5 py-2 rounded-lg bg-[#0b0f19]/60 border border-white/[0.06] flex justify-between">
-            <span className="text-slate-400">Waiting</span>
+            <span className="text-slate-400">{t.waitingWord}</span>
             <span className="font-mono font-semibold text-slate-200">{metrics.waitingCount}</span>
           </div>
           <div className="px-2.5 py-2 rounded-lg bg-blue-500/10 border border-blue-400/25 flex justify-between">
-            <span className="text-blue-200">Moving</span>
+            <span className="text-blue-200">{t.movingWord}</span>
             <span className="font-mono font-semibold text-blue-300">{metrics.movingCount}</span>
           </div>
           <div className="px-2.5 py-2 rounded-lg bg-red-500/10 border border-red-400/25 flex justify-between">
-            <span className="text-red-200">Queued</span>
+            <span className="text-red-200">{t.queuedWord}</span>
             <span className="font-mono font-semibold text-red-300">{metrics.queuedCount}</span>
           </div>
           <div className="px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-400/25 flex justify-between">
-            <span className="text-emerald-200">Exited</span>
+            <span className="text-emerald-200">{t.exitedWord}</span>
             <span className="font-mono font-semibold text-emerald-300">
               {metrics.evacuatedCount}
             </span>

@@ -17,6 +17,14 @@ import {
 import { computeReadableTimeTicks } from '../../utils/chartUtils';
 import { CsvExporter } from '../../utils/exportCsv';
 import { SerializationUtil } from '../../utils/serialization';
+import { useI18n } from '../../i18n/I18nContext';
+import {
+  formatOptimizerCandidateCopy,
+  formatTargetLabelByLang,
+  formatRoomLabelByLang,
+  formatEdgeLabelByLang,
+  formatDiffStatusLabel,
+} from '../../i18n/translations';
 import {
   Sparkles,
   Play,
@@ -82,10 +90,10 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
   onHighlightEdge,
   onSelectBottleneck,
 }) => {
+  const { t, lang } = useI18n();
   const [activeTab, setActiveTab] = useState<InspectorTab>('action-plan');
   const [onlyRerouted, setOnlyRerouted] = useState(false);
 
-  // Merge baseline & recommended curves onto unified integer timestamps for smooth overlay
   const comparisonCurve = useMemo(() => {
     if (!report) return [];
     const baseMap = new Map<number, number>();
@@ -105,17 +113,15 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
     let lastBase = 0;
     let lastRec = 0;
 
-    for (let t = 0; t <= maxT; t += step) {
-      // Forward fill latest known counts up to t
+    for (let tStep = 0; tStep <= maxT; tStep += step) {
       for (const [k, v] of baseMap.entries()) {
-        if (k <= t && v > lastBase) lastBase = v;
+        if (k <= tStep && v > lastBase) lastBase = v;
       }
       for (const [k, v] of recMap.entries()) {
-        if (k <= t && v > lastRec) lastRec = v;
+        if (k <= tStep && v > lastRec) lastRec = v;
       }
-      points.push({ timeS: t, baseline: lastBase, optimized: lastRec });
+      points.push({ timeS: tStep, baseline: lastBase, optimized: lastRec });
     }
-    // Push final exact completion endpoint
     const total = report.totalOccupants;
     if (points.length === 0 || points[points.length - 1].timeS < maxT) {
       points.push({
@@ -161,6 +167,11 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
 
   const isRecommendedApplied =
     Boolean(report) && appliedCandidateId === report?.recommended.id;
+  const densityUnitShort = lang === 'th' ? 'คน/ตร.ม.' : 'p/m²';
+
+  const winnerCopy = report
+    ? formatOptimizerCandidateCopy(report.recommended, lang)
+    : { name: '', description: '' };
 
   return (
     <div
@@ -171,20 +182,15 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
       <div className="flex flex-wrap items-start justify-between gap-3">
         <div>
           <div className="flex flex-wrap items-center gap-2">
-            <h3 className="text-sm font-semibold text-slate-100">
-              Least-Bottleneck Escape Optimizer
-            </h3>
+            <h3 className="text-sm font-semibold text-slate-100">{t.optimizerTitle}</h3>
             {appliedCandidateId && (
               <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 text-xs font-semibold">
                 <CheckCircle2 className="w-3 h-3" />
-                Optimized Plan Active on 2D Map
+                {t.activeOnMapBtn}
               </span>
             )}
           </div>
-          <p className="text-xs text-slate-400 mt-0.5">
-            Automatically tests balanced stairwell routing, phased floors, and metered departure
-            waves to eliminate corridor bottlenecks and minimize queue waits.
-          </p>
+          <p className="text-xs text-slate-400 mt-0.5">{t.optimizerSub}</p>
         </div>
 
         <div className="flex flex-wrap items-center gap-2">
@@ -195,7 +201,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               className="inline-flex items-center gap-1.5 h-8 px-3 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] hover:bg-[#24304c] text-slate-200 transition-colors cursor-pointer"
             >
               <RotateCcw className="w-3.5 h-3.5" />
-              Restore Default Plan
+              {t.restoreDefaultPlan}
             </button>
           )}
 
@@ -207,7 +213,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                 className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] hover:bg-[#24304c] text-slate-200 transition-colors cursor-pointer"
               >
                 <Download className="w-3.5 h-3.5" />
-                Plan CSV
+                {t.planCsvBtn}
               </button>
               <button
                 type="button"
@@ -215,7 +221,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                 className="inline-flex items-center gap-1.5 h-8 px-2.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] hover:bg-[#24304c] text-slate-200 transition-colors cursor-pointer"
               >
                 <FileJson className="w-3.5 h-3.5" />
-                Report JSON
+                {t.reportJsonBtn}
               </button>
             </>
           )}
@@ -232,10 +238,10 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               <Sparkles className="w-3.5 h-3.5" />
             )}
             {isOptimizing
-              ? 'Optimizing...'
+              ? t.optimizingLabel
               : report
-                ? 'Re-run Optimizer'
-                : 'Find Optimal Escape Plan'}
+                ? t.rerunOptimizerBtn
+                : t.findOptimalBtn}
           </button>
         </div>
       </div>
@@ -246,10 +252,13 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
           <div className="flex items-center justify-between gap-2 text-xs">
             <span className="inline-flex items-center gap-2 font-semibold text-blue-200">
               <Loader2 className="w-4 h-4 animate-spin text-blue-400 shrink-0" />
-              <span className="truncate">{progress.label || 'Evaluating candidate routes...'}</span>
+              <span className="truncate">
+                {progress.label ||
+                  (lang === 'th' ? 'กำลังประมวลผลกลยุทธ์...' : 'Evaluating candidate routes...')}
+              </span>
             </span>
             <span className="font-mono font-semibold text-blue-200 tabular-nums shrink-0">
-              {progress.completed} / {progress.total || 12} checks
+              {progress.completed} / {progress.total || 12} {t.checksLabel}
             </span>
           </div>
           <div className="w-full h-2 rounded-full bg-[#0b0f19] overflow-hidden border border-white/[0.06]">
@@ -272,7 +281,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
         </div>
       )}
 
-      {/* Pre-Optimization Callout (especially helpful right after a simulation ends!) */}
+      {/* Pre-Optimization Callout */}
       {!report && !isOptimizing && (
         <div
           className={`rounded-lg border p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 ${
@@ -284,15 +293,21 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
           <div className="space-y-1 text-xs">
             <div className="font-semibold text-slate-100">
               {isSimCompleted
-                ? `Simulation complete — ${currentMetricsSummary.congestedCount} congested passages detected (max wait ${currentMetricsSummary.maxWaitS.toFixed(1)}s)`
+                ? lang === 'th'
+                  ? `จำลองเสร็จสิ้น — พบทางเดินแออัด ${currentMetricsSummary.congestedCount} จุด (รอคิวสูงสุด ${currentMetricsSummary.maxWaitS.toFixed(1)}s)`
+                  : `Simulation complete — ${currentMetricsSummary.congestedCount} congested passages detected (max wait ${currentMetricsSummary.maxWaitS.toFixed(1)}s)`
                 : hasActiveRunData
-                  ? `Active simulation has ${currentMetricsSummary.congestedCount} congested passages (peak ${currentMetricsSummary.peakDensityPpm2.toFixed(2)} p/m²)`
-                  : 'Ready to search for the lowest-bottleneck evacuation routing & timing'}
+                  ? lang === 'th'
+                    ? `รอบปัจจุบันมีทางเดินแออัด ${currentMetricsSummary.congestedCount} จุด (ความหนาแน่นสูงสุด ${currentMetricsSummary.peakDensityPpm2.toFixed(2)} คน/ตร.ม.)`
+                    : `Active simulation has ${currentMetricsSummary.congestedCount} congested passages (peak ${currentMetricsSummary.peakDensityPpm2.toFixed(2)} p/m²)`
+                  : lang === 'th'
+                    ? 'พร้อมค้นหาเส้นทางและจังหวะปล่อยตัวที่ลดคอขวดได้มากที่สุด'
+                    : 'Ready to search for the lowest-bottleneck evacuation routing & timing'}
             </div>
             <p className="text-slate-400 leading-relaxed max-w-2xl">
-              Runs deterministic candidate plans on this building in a background worker, compares
-              stairwell loads, bottleneck duration, and queue waits against Baseline, and builds a
-              step-by-step escape schedule you can apply directly onto the 2D floor plan.
+              {lang === 'th'
+                ? 'ระบบจะทดลองแผนการเกลี่ยบันไดและปล่อยตัวเป็นรอบบน Web Worker เทียบกับค่าพื้นฐาน แล้วสรุปตารางคำแนะนำรายห้องที่นำไปเล่นบนผัง 2 มิติได้ทันที'
+                : 'Runs deterministic candidate plans on this building in a background worker, compares stairwell loads, bottleneck duration, and queue waits against Baseline, and builds a step-by-step escape schedule you can apply directly onto the 2D floor plan.'}
             </p>
           </div>
           <button
@@ -301,7 +316,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
             className="inline-flex items-center justify-center gap-1.5 h-8 px-3.5 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 text-white transition-colors shrink-0 cursor-pointer"
           >
             <Sparkles className="w-3.5 h-3.5" />
-            Compute Least-Bottleneck Plan
+            {t.computeLeastBottleneck}
           </button>
         </div>
       )}
@@ -314,22 +329,40 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
             <div className="space-y-1">
               <div className="flex flex-wrap items-center gap-2">
                 <span className="px-2 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
-                  Best Balanced Plan
+                  {t.bestBalancedBadge}
                 </span>
-                <h4 className="text-sm font-semibold text-slate-50">{report.recommended.name}</h4>
+                <h4 className="text-sm font-semibold text-slate-50">{winnerCopy.name}</h4>
               </div>
               <p className="text-xs text-slate-300 leading-relaxed">
-                {report.recommended.description} Cut longest queue wait from{' '}
-                <strong className="font-mono text-slate-100">
-                  {report.baseline.maxIndividualWaitS.toFixed(1)}s
-                </strong>{' '}
-                to{' '}
-                <strong className="font-mono text-emerald-300">
-                  {report.recommended.maxIndividualWaitS.toFixed(1)}s
-                </strong>
-                {report.improvements.evacuationTimeDeltaPct > 0
-                  ? ` and completed ${report.improvements.evacuationTimeDeltaPct.toFixed(1)}% faster overall.`
-                  : '.'}
+                {lang === 'th' ? (
+                  <>
+                    {winnerCopy.description} ลดเวลารอคิวสูงสุดจาก{' '}
+                    <strong className="font-mono text-slate-100">
+                      {report.baseline.maxIndividualWaitS.toFixed(1)}s
+                    </strong>{' '}
+                    เหลือ{' '}
+                    <strong className="font-mono text-emerald-300">
+                      {report.recommended.maxIndividualWaitS.toFixed(1)}s
+                    </strong>
+                    {report.improvements.evacuationTimeDeltaPct > 0
+                      ? ` และอพยพเสร็จเร็วขึ้น ${report.improvements.evacuationTimeDeltaPct.toFixed(1)}%`
+                      : ''}
+                  </>
+                ) : (
+                  <>
+                    {winnerCopy.description} Cut longest queue wait from{' '}
+                    <strong className="font-mono text-slate-100">
+                      {report.baseline.maxIndividualWaitS.toFixed(1)}s
+                    </strong>{' '}
+                    to{' '}
+                    <strong className="font-mono text-emerald-300">
+                      {report.recommended.maxIndividualWaitS.toFixed(1)}s
+                    </strong>
+                    {report.improvements.evacuationTimeDeltaPct > 0
+                      ? ` and completed ${report.improvements.evacuationTimeDeltaPct.toFixed(1)}% faster overall.`
+                      : '.'}
+                  </>
+                )}
               </p>
             </div>
 
@@ -343,14 +376,14 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               }`}
             >
               <Play className="w-3.5 h-3.5 fill-current" />
-              {isRecommendedApplied ? 'Replay Applied Plan on 2D Map' : 'Apply & Watch on 2D Map'}
+              {isRecommendedApplied ? t.replayAppliedBtn : t.applyWatchBtn}
             </button>
           </div>
 
           {/* 4 Before -> After Comparison Cards */}
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
             <div className="rounded-lg bg-[#0b0f19]/70 border border-white/[0.08] p-3">
-              <div className="text-xs font-medium text-slate-400">Longest Queue Wait</div>
+              <div className="text-xs font-medium text-slate-400">{t.longestQueueWait}</div>
               <div className="mt-1 flex items-baseline gap-2 font-mono tabular-nums">
                 <span className="text-xl font-bold text-emerald-400">
                   {report.recommended.maxIndividualWaitS.toFixed(1)}s
@@ -361,18 +394,20 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               </div>
               <div className="mt-1 text-xs font-medium text-emerald-300 font-mono tabular-nums">
                 {report.improvements.waitTimeDeltaPct >= 0
-                  ? `-${report.improvements.waitTimeDeltaPct.toFixed(1)}% queue wait`
-                  : `+${Math.abs(report.improvements.waitTimeDeltaPct).toFixed(1)}% wait`}
+                  ? lang === 'th'
+                    ? `-${report.improvements.waitTimeDeltaPct.toFixed(1)}% เวลารอคิว`
+                    : `-${report.improvements.waitTimeDeltaPct.toFixed(1)}% queue wait`
+                  : `+${Math.abs(report.improvements.waitTimeDeltaPct).toFixed(1)}%`}
               </div>
             </div>
 
             <div className="rounded-lg bg-[#0b0f19]/70 border border-white/[0.08] p-3">
-              <div className="text-xs font-medium text-slate-400">Total Evacuation Time</div>
+              <div className="text-xs font-medium text-slate-400">{t.totalEvacTime}</div>
               <div className="mt-1 flex items-baseline gap-2 font-mono tabular-nums">
                 <span className="text-xl font-bold text-slate-50">
                   {report.recommended.totalEvacuationTimeS !== null
                     ? `${report.recommended.totalEvacuationTimeS.toFixed(1)}s`
-                    : 'Incomplete'}
+                    : t.incompleteText}
                 </span>
                 <span className="text-xs text-slate-400 line-through">
                   {report.baseline.totalEvacuationTimeS !== null
@@ -390,17 +425,15 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                 }`}
               >
                 {report.improvements.evacuationTimeDeltaPct > 0.5
-                  ? `${report.improvements.evacuationTimeDeltaPct.toFixed(1)}% faster`
+                  ? `${report.improvements.evacuationTimeDeltaPct.toFixed(1)}% ${t.fasterWord}`
                   : report.improvements.evacuationTimeDeltaPct < -0.5
-                    ? `${Math.abs(report.improvements.evacuationTimeDeltaPct).toFixed(1)}% longer`
-                    : 'Equal completion time'}
+                    ? `${Math.abs(report.improvements.evacuationTimeDeltaPct).toFixed(1)}% ${t.slowerWord}`
+                    : t.similarWord}
               </div>
             </div>
 
             <div className="rounded-lg bg-[#0b0f19]/70 border border-white/[0.08] p-3">
-              <div className="text-xs font-medium text-slate-400">
-                Critical Segments (&ge;3.0 p/m²)
-              </div>
+              <div className="text-xs font-medium text-slate-400">{t.criticalSegsTitle}</div>
               <div className="mt-1 flex items-baseline gap-2 font-mono tabular-nums">
                 <span className="text-xl font-bold text-slate-50">
                   {report.improvements.criticalEdgesAfter}
@@ -411,15 +444,15 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               </div>
               <div className="mt-1 text-xs font-medium text-emerald-300 font-mono tabular-nums">
                 {report.improvements.criticalEdgesBefore - report.improvements.criticalEdgesAfter > 0
-                  ? `${report.improvements.criticalEdgesBefore - report.improvements.criticalEdgesAfter} critical edges eliminated`
-                  : `Peak ${report.recommended.peakDensityPpm2.toFixed(2)} p/m²`}
+                  ? lang === 'th'
+                    ? `ลดได้ ${report.improvements.criticalEdgesBefore - report.improvements.criticalEdgesAfter} จุดวิกฤต`
+                    : `${report.improvements.criticalEdgesBefore - report.improvements.criticalEdgesAfter} critical edges eliminated`
+                  : `${t.peakDensityCol} ${report.recommended.peakDensityPpm2.toFixed(2)} ${densityUnitShort}`}
               </div>
             </div>
 
             <div className="rounded-lg bg-[#0b0f19]/70 border border-white/[0.08] p-3">
-              <div className="text-xs font-medium text-slate-400">
-                Cumulative Congestion Time
-              </div>
+              <div className="text-xs font-medium text-slate-400">{t.cumCongTimeTitle}</div>
               <div className="mt-1 flex items-baseline gap-2 font-mono tabular-nums">
                 <span className="text-xl font-bold text-slate-50">
                   {Math.round(report.recommended.cumulativeCongestionS)}s
@@ -430,27 +463,33 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               </div>
               <div className="mt-1 text-xs font-medium text-emerald-300 font-mono tabular-nums">
                 {report.baseline.cumulativeCongestionS > 0
-                  ? `-${Math.round(
-                      ((report.baseline.cumulativeCongestionS -
-                        report.recommended.cumulativeCongestionS) /
-                        report.baseline.cumulativeCongestionS) *
-                        100
-                    )}% congestion duration`
-                  : 'Low burden'}
+                  ? lang === 'th'
+                    ? `-${Math.round(
+                        ((report.baseline.cumulativeCongestionS -
+                          report.recommended.cumulativeCongestionS) /
+                          report.baseline.cumulativeCongestionS) *
+                          100
+                      )}% ความแออัดสะสม`
+                    : `-${Math.round(
+                        ((report.baseline.cumulativeCongestionS -
+                          report.recommended.cumulativeCongestionS) /
+                          report.baseline.cumulativeCongestionS) *
+                          100
+                      )}% congestion duration`
+                  : '-'}
               </div>
             </div>
           </div>
 
           {/* 2-Column Visual Outputs: Before vs. After Curve + Stairwell Load Balance */}
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-4">
-            {/* Before vs After Overlaid Curve */}
             <div className="rounded-xl bg-[#0b0f19]/60 border border-white/[0.08] p-4 flex flex-col">
               <div className="mb-3">
-                <h4 className="text-xs font-semibold text-slate-100">
-                  Baseline vs. Optimized Evacuation Curve
-                </h4>
+                <h4 className="text-xs font-semibold text-slate-100">{t.curveCompareTitle}</h4>
                 <p className="text-xs text-slate-400 mt-0.5">
-                  Cumulative exits over time (seed {report.seed})
+                  {lang === 'th'
+                    ? `จำนวนผู้อพยพสะสมตามเวลา (Seed ${report.seed})`
+                    : `Cumulative exits over time (seed ${report.seed})`}
                 </p>
               </div>
               <div className="h-52 w-full">
@@ -472,10 +511,10 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                       domain={[0, Math.max(1, maxCurveTime)]}
                       ticks={curveXTicks}
                       stroke="#94a3b8"
-                      fontSize={11}
+                      fontSize={12}
                       tickFormatter={(v) => `${Math.round(v)}s`}
                     />
-                    <YAxis stroke="#94a3b8" fontSize={11} domain={[0, report.totalOccupants]} />
+                    <YAxis stroke="#94a3b8" fontSize={12} domain={[0, report.totalOccupants]} />
                     <Tooltip
                       contentStyle={{
                         backgroundColor: '#1c253b',
@@ -484,11 +523,13 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                         fontSize: '12px',
                         color: '#f8fafc',
                       }}
-                      labelFormatter={(label) => `Time: ${label}s`}
+                      labelFormatter={(label) =>
+                        `${lang === 'th' ? 'เวลา' : 'Time'}: ${label}s`
+                      }
                     />
                     <Legend wrapperStyle={{ fontSize: '12px', color: '#e2e8f0' }} />
                     <Area
-                      name="Baseline"
+                      name={lang === 'th' ? 'พื้นฐาน (Baseline)' : 'Baseline'}
                       type="monotone"
                       dataKey="baseline"
                       stroke="#94a3b8"
@@ -498,7 +539,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                       isAnimationActive={false}
                     />
                     <Area
-                      name="Optimized Plan"
+                      name={lang === 'th' ? 'แผนลดคอขวด (Optimized)' : 'Optimized Plan'}
                       type="monotone"
                       dataKey="optimized"
                       stroke="#10b981"
@@ -514,12 +555,8 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
             {/* Stairwell / Exit Load Balance */}
             <div className="rounded-xl bg-[#0b0f19]/60 border border-white/[0.08] p-4 flex flex-col justify-between">
               <div className="mb-3">
-                <h4 className="text-xs font-semibold text-slate-100">
-                  Stairwell &amp; Exit Occupant Load Balance
-                </h4>
-                <p className="text-xs text-slate-400 mt-0.5">
-                  Re-balances overloaded stairs to prevent converging queue pileups
-                </p>
+                <h4 className="text-xs font-semibold text-slate-100">{t.stairBalanceTitle}</h4>
+                <p className="text-xs text-slate-400 mt-0.5">{t.stairBalanceSub}</p>
               </div>
 
               <div className="space-y-3">
@@ -537,7 +574,9 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                   return (
                     <div key={sw.stairwellId} className="space-y-1.5 text-xs">
                       <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-200">{sw.label}</span>
+                        <span className="font-semibold text-slate-200">
+                          {formatTargetLabelByLang(sw.label, lang)}
+                        </span>
                         <span className="font-mono tabular-nums text-xs text-slate-300">
                           {sw.beforeOccupants} ({beforePct}%) →{' '}
                           <strong className="text-emerald-300">
@@ -575,11 +614,11 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               <div className="mt-3 pt-2 border-t border-white/[0.06] flex items-center gap-4 text-xs text-slate-400">
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-1.5 rounded-full bg-slate-500" />
-                  Baseline share
+                  {t.baselineShareLegend}
                 </span>
                 <span className="inline-flex items-center gap-1.5">
                   <span className="w-2.5 h-1.5 rounded-full bg-emerald-500" />
-                  Optimized share
+                  {t.optimizedShareLegend}
                 </span>
               </div>
             </div>
@@ -591,7 +630,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
               <div
                 className="inline-flex flex-wrap items-center bg-[#0b0f19] p-1 rounded-lg border border-white/[0.08] gap-1"
                 role="tablist"
-                aria-label="Optimization output details"
+                aria-label={t.optimizerTitle}
               >
                 <button
                   type="button"
@@ -604,7 +643,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Escape Action Plan ({report.roomInstructions.length} rooms)
+                  {t.tabActionPlan} ({report.roomInstructions.length} {t.roomsUnit})
                 </button>
                 <button
                   type="button"
@@ -617,7 +656,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  Bottleneck Relief Diff ({report.bottleneckComparisons.length})
+                  {t.tabBottleneckDiff} ({report.bottleneckComparisons.length})
                 </button>
                 <button
                   type="button"
@@ -630,7 +669,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                       : 'text-slate-400 hover:text-slate-200'
                   }`}
                 >
-                  All Tested Strategies ({report.candidates.length})
+                  {t.tabAllStrategies} ({report.candidates.length})
                 </button>
               </div>
 
@@ -646,8 +685,8 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                   }`}
                 >
                   {onlyRerouted
-                    ? `Showing Re-routed (${reroutedCount})`
-                    : `Filter Re-routed Only (${reroutedCount})`}
+                    ? `${t.showingRerouted} (${reroutedCount})`
+                    : `${t.filterRerouted} (${reroutedCount})`}
                 </button>
               )}
             </div>
@@ -659,82 +698,100 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#1c253b] text-slate-300 border-b border-white/[0.08] sticky top-0">
                       <tr>
-                        <th className="py-2 px-3 font-semibold">Wave / Timing</th>
-                        <th className="py-2 px-3 font-semibold">Room</th>
-                        <th className="py-2 px-3 font-semibold">Floor</th>
-                        <th className="py-2 px-3 font-semibold">Occupants</th>
-                        <th className="py-2 px-3 font-semibold">Assigned Escape Route</th>
+                        <th className="py-2 px-3 font-semibold">{t.waveTimingCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.roomCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.floorCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.occupantsCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.assignedRouteCol}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.08]">
-                      {filteredInstructions.map((item) => (
-                        <tr key={item.roomId} className="hover:bg-[#1c253b]/60 transition-colors">
-                          <td className="py-2 px-3 font-mono tabular-nums">
-                            <span className="font-semibold text-slate-100">
-                              Wave {item.waveIndex}
-                            </span>{' '}
-                            <span className="text-slate-400">
-                              ({item.recommendedDelayS === 0 ? '0s' : `+${item.recommendedDelayS}s`})
-                            </span>
-                          </td>
-                          <td className="py-2 px-3 font-medium text-slate-100">{item.roomLabel}</td>
-                          <td className="py-2 px-3 font-mono text-slate-300">Fl. {item.floor}</td>
-                          <td className="py-2 px-3 font-mono text-slate-300 tabular-nums">
-                            {item.occupants}
-                          </td>
-                          <td className="py-2 px-3">
-                            {item.changedRoute ? (
-                              <span className="inline-flex flex-wrap items-center gap-1.5">
-                                <span className="text-slate-400">{item.beforeTargetLabel}</span>
-                                <ArrowRight className="w-3 h-3 text-emerald-400" />
-                                <span className="font-semibold text-emerald-300">
-                                  {item.afterTargetLabel}
-                                </span>
-                                <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-xs font-semibold text-emerald-300">
-                                  Re-routed
-                                </span>
+                      {filteredInstructions.map((item) => {
+                        const beforeTarget = formatTargetLabelByLang(item.beforeTargetLabel, lang);
+                        const afterTarget = formatTargetLabelByLang(item.afterTargetLabel, lang);
+                        return (
+                          <tr key={item.roomId} className="hover:bg-[#1c253b]/60 transition-colors">
+                            <td className="py-2 px-3 font-mono tabular-nums">
+                              <span className="font-semibold text-slate-100">
+                                {t.waveWord} {item.waveIndex}
+                              </span>{' '}
+                              <span className="text-slate-400">
+                                ({item.recommendedDelayS === 0 ? '0s' : `+${item.recommendedDelayS}s`})
                               </span>
-                            ) : (
-                              <span className="text-slate-300">{item.afterTargetLabel}</span>
-                            )}
-                          </td>
-                        </tr>
-                      ))}
+                            </td>
+                            <td className="py-2 px-3 font-medium text-slate-100">
+                              {formatRoomLabelByLang(item.roomLabel, lang)}
+                            </td>
+                            <td className="py-2 px-3 font-mono text-slate-300">
+                              {t.floorPrefix} {item.floor}
+                            </td>
+                            <td className="py-2 px-3 font-mono text-slate-300 tabular-nums">
+                              {item.occupants}
+                            </td>
+                            <td className="py-2 px-3">
+                              {item.changedRoute ? (
+                                <span className="inline-flex flex-wrap items-center gap-1.5">
+                                  <span className="text-slate-400">{beforeTarget}</span>
+                                  <ArrowRight className="w-3 h-3 text-emerald-400" />
+                                  <span className="font-semibold text-emerald-300">
+                                    {afterTarget}
+                                  </span>
+                                  <span className="px-1.5 py-0.5 rounded bg-emerald-500/15 border border-emerald-400/30 text-xs font-semibold text-emerald-300">
+                                    {t.reroutedBadge}
+                                  </span>
+                                </span>
+                              ) : (
+                                <span className="text-slate-300">{afterTarget}</span>
+                              )}
+                            </td>
+                          </tr>
+                        );
+                      })}
                     </tbody>
                   </table>
                 </div>
 
                 {/* Mobile Cards (<640px) */}
                 <div className="sm:hidden space-y-2 max-h-96 overflow-y-auto pr-1">
-                  {filteredInstructions.map((item) => (
-                    <div
-                      key={item.roomId}
-                      className="rounded-lg bg-[#0b0f19]/65 border border-white/[0.08] p-3 space-y-1.5 text-xs"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-semibold text-slate-100">{item.roomLabel}</span>
-                        <span className="font-mono text-emerald-300 font-semibold">
-                          Wave {item.waveIndex} ·{' '}
-                          {item.recommendedDelayS === 0 ? '0s' : `+${item.recommendedDelayS}s`}
-                        </span>
-                      </div>
-                      <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
-                        <span>Floor {item.floor}</span>
-                        <span>{item.occupants} occupants</span>
-                      </div>
-                      <div className="pt-1 border-t border-white/[0.06] text-xs">
-                        {item.changedRoute ? (
-                          <span className="inline-flex flex-wrap items-center gap-1.5 text-emerald-300 font-medium">
-                            <span className="text-slate-400">{item.beforeTargetLabel}</span>
-                            <ArrowRight className="w-3 h-3" />
-                            <span>{item.afterTargetLabel}</span>
+                  {filteredInstructions.map((item) => {
+                    const beforeTarget = formatTargetLabelByLang(item.beforeTargetLabel, lang);
+                    const afterTarget = formatTargetLabelByLang(item.afterTargetLabel, lang);
+                    return (
+                      <div
+                        key={item.roomId}
+                        className="rounded-lg bg-[#0b0f19]/65 border border-white/[0.08] p-3 space-y-1.5 text-xs"
+                      >
+                        <div className="flex items-center justify-between gap-2">
+                          <span className="font-semibold text-slate-100">
+                            {formatRoomLabelByLang(item.roomLabel, lang)}
                           </span>
-                        ) : (
-                          <span className="text-slate-300">{item.afterTargetLabel}</span>
-                        )}
+                          <span className="font-mono text-emerald-300 font-semibold">
+                            {t.waveWord} {item.waveIndex} ·{' '}
+                            {item.recommendedDelayS === 0 ? '0s' : `+${item.recommendedDelayS}s`}
+                          </span>
+                        </div>
+                        <div className="flex items-center justify-between text-xs text-slate-400 font-mono">
+                          <span>
+                            {t.floorWord} {item.floor}
+                          </span>
+                          <span>
+                            {item.occupants} {t.peopleUnit}
+                          </span>
+                        </div>
+                        <div className="pt-1 border-t border-white/[0.06] text-xs">
+                          {item.changedRoute ? (
+                            <span className="inline-flex flex-wrap items-center gap-1.5 text-emerald-300 font-medium">
+                              <span className="text-slate-400">{beforeTarget}</span>
+                              <ArrowRight className="w-3 h-3" />
+                              <span>{afterTarget}</span>
+                            </span>
+                          ) : (
+                            <span className="text-slate-300">{afterTarget}</span>
+                          )}
+                        </div>
                       </div>
-                    </div>
-                  ))}
+                    );
+                  })}
                 </div>
               </>
             )}
@@ -746,11 +803,11 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#1c253b] text-slate-300 border-b border-white/[0.08]">
                       <tr>
-                        <th className="py-2 px-3 font-semibold">Passage</th>
-                        <th className="py-2 px-3 font-semibold">Peak Density (Before → After)</th>
-                        <th className="py-2 px-3 font-semibold">Max Queue</th>
-                        <th className="py-2 px-3 font-semibold">Duration &ge; 2.0 p/m²</th>
-                        <th className="py-2 px-3 font-semibold">Status</th>
+                        <th className="py-2 px-3 font-semibold">{t.passageCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.densityBeforeAfterCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.maxQueueCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.durationAbove2Col}</th>
+                        <th className="py-2 px-3 font-semibold">{t.statusCol}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.08]">
@@ -777,7 +834,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                           >
                             <td className="py-2 px-3 font-medium text-slate-100">
                               <span className="inline-flex items-center gap-1.5">
-                                <span>{b.edgeLabel}</span>
+                                <span>{formatEdgeLabelByLang(b.edgeLabel, lang)}</span>
                                 {isHighlighted && (
                                   <Crosshair className="w-3.5 h-3.5 text-amber-300 shrink-0" />
                                 )}
@@ -789,7 +846,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                               </span>{' '}
                               →{' '}
                               <span className="font-semibold text-emerald-300">
-                                {b.afterPeakDensityPpm2.toFixed(2)} p/m²
+                                {b.afterPeakDensityPpm2.toFixed(2)} {densityUnitShort}
                               </span>
                             </td>
                             <td className="py-2 px-3 font-mono tabular-nums">
@@ -807,7 +864,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                               <span
                                 className={`inline-block px-2 py-0.5 rounded-full text-xs font-semibold border ${getDiffBadgeClass(b.status)}`}
                               >
-                                {b.status}
+                                {formatDiffStatusLabel(b.status, lang)}
                               </span>
                             </td>
                           </tr>
@@ -827,28 +884,30 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                       className="w-full text-left rounded-lg bg-[#0b0f19]/65 border border-white/[0.08] p-3 space-y-2 text-xs cursor-pointer"
                     >
                       <div className="flex items-start justify-between gap-2">
-                        <span className="font-medium text-slate-100 leading-snug">{b.edgeLabel}</span>
+                        <span className="font-medium text-slate-100 leading-snug">
+                          {formatEdgeLabelByLang(b.edgeLabel, lang)}
+                        </span>
                         <span
                           className={`px-2 py-0.5 rounded-full text-xs font-semibold border shrink-0 ${getDiffBadgeClass(b.status)}`}
                         >
-                          {b.status}
+                          {formatDiffStatusLabel(b.status, lang)}
                         </span>
                       </div>
                       <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-white/[0.06] font-mono tabular-nums text-xs">
                         <div>
-                          <div className="text-slate-400">Peak p/m²</div>
+                          <div className="text-slate-400">{densityUnitShort}</div>
                           <div className="text-emerald-300 font-semibold">
                             {b.beforePeakDensityPpm2.toFixed(2)}→{b.afterPeakDensityPpm2.toFixed(2)}
                           </div>
                         </div>
                         <div>
-                          <div className="text-slate-400">Max Queue</div>
+                          <div className="text-slate-400">{t.maxQueueCol}</div>
                           <div className="text-slate-100 font-semibold">
                             {b.beforeMaxQueue}→{b.afterMaxQueue}
                           </div>
                         </div>
                         <div>
-                          <div className="text-slate-400">&ge; 2.0 p/m²</div>
+                          <div className="text-slate-400">&ge; 2.0</div>
                           <div className="text-emerald-300 font-semibold">
                             {b.beforeTimeAbove2S.toFixed(0)}s→{b.afterTimeAbove2S.toFixed(0)}s
                           </div>
@@ -867,17 +926,18 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                   <table className="w-full text-left text-xs">
                     <thead className="bg-[#1c253b] text-slate-300 border-b border-white/[0.08]">
                       <tr>
-                        <th className="py-2 px-3 font-semibold">Candidate Strategy</th>
-                        <th className="py-2 px-3 font-semibold">Total Time</th>
-                        <th className="py-2 px-3 font-semibold">Max Queue Wait</th>
-                        <th className="py-2 px-3 font-semibold">Critical Edges</th>
-                        <th className="py-2 px-3 font-semibold">Congestion Time</th>
-                        <th className="py-2 px-3 font-semibold">Action</th>
+                        <th className="py-2 px-3 font-semibold">{t.candidateCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.totalTimeCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.longestQueueWait}</th>
+                        <th className="py-2 px-3 font-semibold">{t.criticalEdgesCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.congTimeCol}</th>
+                        <th className="py-2 px-3 font-semibold">{t.actionCol}</th>
                       </tr>
                     </thead>
                     <tbody className="divide-y divide-white/[0.08]">
                       {report.candidates.map((cand, idx) => {
                         const isApplied = appliedCandidateId === cand.id;
+                        const copy = formatOptimizerCandidateCopy(cand, lang);
                         return (
                           <tr
                             key={cand.id}
@@ -887,10 +947,10 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                           >
                             <td className="py-2 px-3">
                               <div className="font-semibold text-slate-100 flex items-center gap-1.5">
-                                <span>{cand.name}</span>
+                                <span>{copy.name}</span>
                                 {idx === 0 && (
                                   <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/35 text-emerald-300">
-                                    Optimal
+                                    {t.optimalBadge}
                                   </span>
                                 )}
                               </div>
@@ -898,7 +958,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                             <td className="py-2 px-3 font-mono text-slate-200 tabular-nums">
                               {cand.totalEvacuationTimeS !== null
                                 ? `${cand.totalEvacuationTimeS.toFixed(1)}s`
-                                : 'Incomplete'}
+                                : t.incompleteText}
                             </td>
                             <td className="py-2 px-3 font-mono text-slate-200 tabular-nums">
                               {cand.maxIndividualWaitS.toFixed(1)}s
@@ -919,7 +979,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                                     : 'bg-[#1c253b] border-white/[0.1] text-slate-200 hover:bg-[#24304c]'
                                 }`}
                               >
-                                {isApplied ? 'Active' : 'Apply Plan'}
+                                {isApplied ? t.activeBtn : t.applyPlanBtn}
                               </button>
                             </td>
                           </tr>
@@ -933,34 +993,35 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                 <div className="sm:hidden space-y-2">
                   {report.candidates.map((cand, idx) => {
                     const isApplied = appliedCandidateId === cand.id;
+                    const copy = formatOptimizerCandidateCopy(cand, lang);
                     return (
                       <div
                         key={cand.id}
                         className="rounded-lg bg-[#0b0f19]/65 border border-white/[0.08] p-3 space-y-2 text-xs"
                       >
                         <div className="flex items-start justify-between gap-2">
-                          <span className="font-semibold text-slate-100">{cand.name}</span>
+                          <span className="font-semibold text-slate-100">{copy.name}</span>
                           {idx === 0 && (
                             <span className="px-1.5 py-0.5 rounded-full text-xs font-semibold bg-emerald-500/15 border border-emerald-400/35 text-emerald-300 shrink-0">
-                              Optimal
+                              {t.optimalBadge}
                             </span>
                           )}
                         </div>
                         <div className="grid grid-cols-3 gap-2 pt-1.5 border-t border-white/[0.06] font-mono tabular-nums text-xs">
                           <div>
-                            <div className="text-slate-400">Time</div>
+                            <div className="text-slate-400">{t.totalTimeCol}</div>
                             <div className="text-slate-100 font-semibold">
                               {cand.totalEvacuationTimeS?.toFixed(1) ?? '-'}s
                             </div>
                           </div>
                           <div>
-                            <div className="text-slate-400">Max Wait</div>
+                            <div className="text-slate-400">{t.maxQueueCol}</div>
                             <div className="text-emerald-300 font-semibold">
                               {cand.maxIndividualWaitS.toFixed(1)}s
                             </div>
                           </div>
                           <div>
-                            <div className="text-slate-400">Critical</div>
+                            <div className="text-slate-400">{t.criticalEdgesCol}</div>
                             <div className="text-slate-100 font-semibold">
                               {cand.criticalEdgeCount}
                             </div>
@@ -975,7 +1036,7 @@ export const OptimizationPanel: React.FC<OptimizationPanelProps> = ({
                               : 'bg-[#1c253b] border-white/[0.1] text-slate-200 hover:bg-[#24304c]'
                           }`}
                         >
-                          {isApplied ? 'Active on 2D Map' : 'Apply & Watch on 2D Map'}
+                          {isApplied ? t.activeOnMapBtn : t.applyWatchBtn}
                         </button>
                       </div>
                     );
