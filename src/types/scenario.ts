@@ -12,6 +12,11 @@ export interface SimulationConfig {
   zoneAssignments: Record<string, string>; // zoneId -> stairwellId
   randomSeed: number;
 
+  // Optional optimizer / per-room routing & wave timing overrides
+  roomStairAssignments?: Record<string, string>; // roomId -> stairwellId
+  roomExitAssignments?: Record<string, string>; // roomId -> exitId (for ground/stairless buildings)
+  roomDelaysS?: Record<string, number>; // roomId -> additional departure delay (s)
+
   // Physical & modeling parameters with defaults
   walkingSpeedMinMps?: number;
   walkingSpeedMaxMps?: number;

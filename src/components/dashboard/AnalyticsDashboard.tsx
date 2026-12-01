@@ -11,13 +11,20 @@ import {
   Bar,
   Cell,
 } from 'recharts';
-import { SimulationMetrics, BatchResult } from '../../types/results';
+import {
+  SimulationMetrics,
+  BatchResult,
+  OptimizationReport,
+  OptimizationCandidate,
+} from '../../types/results';
 import { EdgeBottleneckMetric } from '../../engine/metrics/MetricsCollector';
 import { BottleneckAnalyzer, BottleneckSeverity } from '../../analytics/BottleneckAnalyzer';
 import { Statistics } from '../../analytics/Statistics';
+import { formatScenarioLabel, computeReadableTimeTicks } from '../../utils/chartUtils';
 import { CsvExporter } from '../../utils/exportCsv';
 import { SerializationUtil } from '../../utils/serialization';
-import { Download, Play, BarChart3, Crosshair } from 'lucide-react';
+import { OptimizationPanel } from './OptimizationPanel';
+import { Download, Play, BarChart3, Crosshair, Sparkles } from 'lucide-react';
 
 interface AnalyticsDashboardProps {
   metrics: SimulationMetrics;
@@ -31,32 +38,14 @@ interface AnalyticsDashboardProps {
   highlightedEdgeId?: string | null;
   onHighlightEdge?: (edgeId: string | null) => void;
   onSelectBottleneck?: (edgeId: string) => void;
-}
-
-const SCENARIO_LABELS: Record<string, string> = {
-  BASELINE: 'Baseline',
-  ZONING: 'Zoning',
-  STAGGERED: 'Staggered',
-};
-
-function formatScenarioLabel(scenario: string): string {
-  return SCENARIO_LABELS[scenario] ?? scenario;
-}
-
-function computeReadableTimeTicks(maxTime: number): number[] {
-  if (maxTime <= 0) return [0];
-  const rawStep = maxTime / 5;
-  const niceSteps = [5, 10, 15, 20, 30, 45, 60, 90, 120, 150, 200, 300];
-  const step = niceSteps.find((s) => s >= rawStep) ?? Math.ceil(rawStep / 100) * 100;
-  const ticks: number[] = [];
-  for (let t = 0; t <= maxTime; t += step) {
-    ticks.push(t);
-  }
-  const roundedMax = Math.round(maxTime);
-  if (ticks[ticks.length - 1] < roundedMax && roundedMax - ticks[ticks.length - 1] >= step * 0.45) {
-    ticks.push(roundedMax);
-  }
-  return ticks;
+  optimizationReport: OptimizationReport | null;
+  isOptimizing: boolean;
+  optimizerProgress: { completed: number; total: number; label: string };
+  optimizerError: string | null;
+  appliedCandidateId: string | null;
+  onRunOptimizer: () => void;
+  onApplyCandidate: (candidate: OptimizationCandidate, autoPlay: boolean) => void;
+  onClearAppliedPlan: () => void;
 }
 
 function getDensityLevel(density: number): {
@@ -112,6 +101,14 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
   highlightedEdgeId = null,
   onHighlightEdge,
   onSelectBottleneck,
+  optimizationReport,
+  isOptimizing,
+  optimizerProgress,
+  optimizerError,
+  appliedCandidateId,
+  onRunOptimizer,
+  onApplyCandidate,
+  onClearAppliedPlan,
 }) => {
   const rankedAll = useMemo(() => BottleneckAnalyzer.rankBottlenecks(bottlenecks), [bottlenecks]);
   const activeBottleneckRows = useMemo(
@@ -178,9 +175,26 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
 
   return (
     <section className="space-y-3.5" aria-label="Simulation analytics and results">
-      {/* Plain-English Outcome Summary */}
-      <div className="bg-[#131a2a] border border-white/[0.08] rounded-xl px-4 py-2.5">
-        <p className="text-sm text-slate-200 leading-snug">{summaryMessage}</p>
+      {/* Plain-English Outcome Summary + Post-Simulation Optimization Quick Trigger */}
+      <div className="bg-[#131a2a] border border-white/[0.08] rounded-xl px-4 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+        <p className="text-sm text-slate-200 leading-snug flex-1 min-w-[240px]">
+          {summaryMessage}
+        </p>
+        {isCompleted && !appliedCandidateId && (
+          <button
+            type="button"
+            onClick={onRunOptimizer}
+            disabled={isOptimizing}
+            className="inline-flex items-center gap-1.5 h-7 px-3 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white transition-colors shrink-0 cursor-pointer"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            {isOptimizing
+              ? 'Optimizing...'
+              : optimizationReport
+                ? 'View / Re-run Optimal Plan'
+                : 'Find Least-Bottleneck Plan'}
+          </button>
+        )}
       </div>
 
       {/* Key Metrics Row (anchored inside desktop initial viewport) */}
@@ -482,6 +496,28 @@ export const AnalyticsDashboard: React.FC<AnalyticsDashboardProps> = ({
           )}
         </div>
       </div>
+
+      {/* Least-Bottleneck Route & Wave Optimizer */}
+      <OptimizationPanel
+        report={optimizationReport}
+        isOptimizing={isOptimizing}
+        progress={optimizerProgress}
+        errorMsg={optimizerError}
+        isSimCompleted={isCompleted}
+        hasActiveRunData={metrics.timeS > 0}
+        currentMetricsSummary={{
+          peakDensityPpm2: metrics.peakDensityPpm2,
+          maxWaitS: metrics.maxIndividualWaitS,
+          congestedCount: congestedPassageCount,
+        }}
+        appliedCandidateId={appliedCandidateId}
+        onRunOptimizer={onRunOptimizer}
+        onApplyCandidate={onApplyCandidate}
+        onClearAppliedPlan={onClearAppliedPlan}
+        highlightedEdgeId={highlightedEdgeId}
+        onHighlightEdge={onHighlightEdge}
+        onSelectBottleneck={onSelectBottleneck}
+      />
 
       {/* Bottleneck Analysis Table (Desktop) + Cards (Mobile) */}
       <div className="bg-[#131a2a] border border-white/[0.08] rounded-xl p-4">

@@ -1,4 +1,4 @@
-import { RunResult, BatchResult } from '../types/results';
+import { RunResult, BatchResult, OptimizationReport } from '../types/results';
 import { EdgeBottleneckMetric } from '../engine/metrics/MetricsCollector';
 
 export class CsvExporter {
@@ -83,6 +83,34 @@ export class CsvExporter {
       b.meanPeakDensityPpm2,
       b.sdPeakDensityPpm2,
       b.meanMaxWaitS,
+    ]);
+
+    return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');
+  }
+
+  public static exportOptimizationPlanCsv(report: OptimizationReport): string {
+    const headers = [
+      'Wave',
+      'Departure Delay (s)',
+      'Floor',
+      'Room ID',
+      'Room Label',
+      'Occupants',
+      'Baseline Target',
+      'Optimized Target',
+      'Route Changed',
+    ];
+
+    const rows = report.roomInstructions.map((item) => [
+      `Wave ${item.waveIndex}`,
+      item.recommendedDelayS,
+      item.floor,
+      item.roomId,
+      `"${item.roomLabel}"`,
+      item.occupants,
+      `"${item.beforeTargetLabel}"`,
+      `"${item.afterTargetLabel}"`,
+      item.changedRoute ? 'YES' : 'NO',
     ]);
 
     return [headers.join(','), ...rows.map((r) => r.join(','))].join('\n');

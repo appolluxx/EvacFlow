@@ -3,7 +3,7 @@ import { BuildingData, GraphNode } from '../../types/graph';
 import { AgentSnapshot } from '../../types/agent';
 import { ScenarioType } from '../../types/scenario';
 import { SegmentManager } from '../../engine/congestion/SegmentManager';
-import { ZoomIn, ZoomOut, Maximize2, Crosshair, X } from 'lucide-react';
+import { ZoomIn, ZoomOut, Maximize2, Crosshair, X, Sparkles } from 'lucide-react';
 
 interface BuildingCanvasProps {
   building: BuildingData;
@@ -14,7 +14,19 @@ interface BuildingCanvasProps {
   segmentManager?: SegmentManager;
   highlightedEdgeId?: string | null;
   onClearHighlight?: () => void;
+  roomStairAssignments?: Record<string, string>;
+  roomDelaysS?: Record<string, number>;
+  activePlanLabel?: string | null;
 }
+
+const STAIR_TO_ZONE_ID: Record<string, string> = {
+  stair_nw: 'ZONE_GREEN',
+  stair_ne: 'ZONE_BLUE',
+  stair_sw: 'ZONE_PINK',
+  stair_se: 'ZONE_ORANGE',
+  stair_left: 'ZONE_WEST',
+  stair_right: 'ZONE_EAST',
+};
 
 const ZONE_PALETTE: Record<
   string,
@@ -253,6 +265,9 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
   segmentManager,
   highlightedEdgeId = null,
   onClearHighlight,
+  roomStairAssignments,
+  roomDelaysS,
+  activePlanLabel = null,
 }) => {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const [scale, setScale] = useState(8.0);
@@ -678,7 +693,10 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
         if (node.type !== 'ROOM') continue;
 
         const isActiveFloor = selectedFloor === 0 || node.floor === selectedFloor;
-        const theme = ZONE_PALETTE[node.zoneId ?? ''] ?? DEFAULT_ROOM_THEME;
+        const assignedStair = roomStairAssignments?.[node.id];
+        const effectiveZoneId =
+          (assignedStair ? STAIR_TO_ZONE_ID[assignedStair] : undefined) ?? node.zoneId ?? '';
+        const theme = ZONE_PALETTE[effectiveZoneId] ?? DEFAULT_ROOM_THEME;
 
         const isVerticalWing =
           (node.x < 31 && node.y > 23 && node.y < 45) ||
@@ -934,11 +952,15 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
       for (const node of building.nodes) {
         if (node.type !== 'ROOM') continue;
         const isActiveFloor = selectedFloor === 0 || node.floor === selectedFloor;
-        const theme = ZONE_PALETTE[node.zoneId ?? ''] ?? DEFAULT_ROOM_THEME;
+        const assignedStair = roomStairAssignments?.[node.id];
+        const effectiveZoneId =
+          (assignedStair ? STAIR_TO_ZONE_ID[assignedStair] : undefined) ?? node.zoneId ?? '';
+        const theme = ZONE_PALETTE[effectiveZoneId] ?? DEFAULT_ROOM_THEME;
         const shortNum = node.id.replace('R_', '');
         const subParts = node.label.split('·');
         const sub = subParts.length > 1 ? subParts[1].trim() : '';
         const remaining = waitingCountsByRoom.get(node.id) ?? 0;
+        const roomDelay = roomDelaysS?.[node.id] ?? 0;
 
         ctx.save();
         if (!isActiveFloor) ctx.globalAlpha = 0.25;
@@ -960,9 +982,10 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
           ctx.fillText(sub, node.x, node.y + 0.35);
         }
         if (remaining > 0) {
-          ctx.font = 'bold 0.8px ui-sans-serif, system-ui, sans-serif';
+          ctx.font = 'bold 0.78px ui-sans-serif, system-ui, sans-serif';
           ctx.fillStyle = theme.stroke;
-          ctx.fillText(`${remaining} left`, node.x, node.y + (sub ? 1.25 : 0.85));
+          const statusLabel = roomDelay > 0 ? `${remaining} · +${roomDelay}s` : `${remaining} left`;
+          ctx.fillText(statusLabel, node.x, node.y + (sub ? 1.25 : 0.85));
         }
 
         ctx.restore();
@@ -991,8 +1014,12 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
           continue;
         }
         if (node.type !== 'ROOM') continue;
-        const theme = ZONE_PALETTE[node.zoneId ?? ''] ?? ZONE_PALETTE.ZONE_WEST;
+        const assignedStair = roomStairAssignments?.[node.id];
+        const effectiveZoneId =
+          (assignedStair ? STAIR_TO_ZONE_ID[assignedStair] : undefined) ?? node.zoneId ?? '';
+        const theme = ZONE_PALETTE[effectiveZoneId] ?? ZONE_PALETTE.ZONE_WEST;
         const remaining = waitingCountsByRoom.get(node.id) ?? 0;
+        const roomDelay = roomDelaysS?.[node.id] ?? 0;
 
         ctx.fillStyle = remaining > 0 ? 'rgba(11, 15, 25, 0.84)' : 'rgba(11, 15, 25, 0.5)';
         ctx.beginPath();
@@ -1005,9 +1032,10 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
         ctx.textBaseline = 'middle';
         ctx.fillText(node.label, px, py - 0.55);
 
-        ctx.font = '600 0.85px ui-sans-serif, system-ui, sans-serif';
+        ctx.font = '600 0.82px ui-sans-serif, system-ui, sans-serif';
         ctx.fillStyle = theme.stroke;
-        ctx.fillText(`${remaining} left`, px, py + 0.65);
+        const statusLabel = roomDelay > 0 ? `${remaining} · +${roomDelay}s` : `${remaining} left`;
+        ctx.fillText(statusLabel, px, py + 0.65);
       }
     }
 
@@ -1025,6 +1053,8 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
     floors,
     waitingCountsByRoom,
     highlightedEdge,
+    roomStairAssignments,
+    roomDelaysS,
   ]);
 
   return (
@@ -1048,6 +1078,16 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
             {selectedFloor === 0 ? 'All Floors Overview' : `Floor ${selectedFloor}`}
             <span className="hidden sm:inline text-slate-400"> · Drag to pan, scroll to zoom</span>
           </div>
+
+          {activePlanLabel && (
+            <div
+              title={activePlanLabel}
+              className="inline-flex items-center gap-1.5 truncate px-2.5 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/40 text-xs font-medium text-emerald-200"
+            >
+              <Sparkles className="w-3.5 h-3.5 shrink-0 text-emerald-300" />
+              <span className="truncate">Optimal Plan Active</span>
+            </div>
+          )}
 
           {highlightedEdgeLabel && (
             <div className="pointer-events-auto inline-flex items-center gap-1.5 truncate px-2.5 py-1 rounded-md bg-amber-500/15 border border-amber-400/40 text-xs font-medium text-amber-200">
@@ -1144,30 +1184,61 @@ export const BuildingCanvas: React.FC<BuildingCanvasProps> = ({
       {/* Zone Quick Key for Courtyard 4-Zone Model */}
       {isBuilding6 && (
         <div className="border-t border-white/[0.08] bg-[#0b0f19]/75 px-4 py-2 grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-4 gap-x-4 gap-y-1.5 text-[11px] font-medium">
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-3 h-3 rounded-xs bg-pink-500/20 border border-pink-400 shrink-0" />
-            <span>
-              <strong className="text-pink-300">Pink · Exit 1:</strong> 6215–16, 6312–17
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-3 h-3 rounded-xs bg-emerald-500/20 border border-emerald-400 shrink-0" />
-            <span>
-              <strong className="text-emerald-300">Green · Exit 2:</strong> 621–23, 6217, 631–33, 6318
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-3 h-3 rounded-xs bg-blue-500/20 border border-blue-400 shrink-0" />
-            <span>
-              <strong className="text-blue-300">Blue · Exit 3:</strong> 624–26, 634–36
-            </span>
-          </div>
-          <div className="flex items-center gap-2 text-slate-300">
-            <span className="w-3 h-3 rounded-xs bg-orange-500/20 border border-orange-400 shrink-0" />
-            <span>
-              <strong className="text-orange-300">Orange · Exit 4:</strong> 627–629, 6210–6214, 637–639, 6310–6311
-            </span>
-          </div>
+          {roomStairAssignments && Object.keys(roomStairAssignments).length > 0 ? (
+            <>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-pink-500/20 border border-pink-400 shrink-0" />
+                <span>
+                  <strong className="text-pink-300">Pink · SW Stair:</strong> Assigned to Exit 1
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-emerald-500/20 border border-emerald-400 shrink-0" />
+                <span>
+                  <strong className="text-emerald-300">Green · NW Stair:</strong> Assigned to Exit 2
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-blue-500/20 border border-blue-400 shrink-0" />
+                <span>
+                  <strong className="text-blue-300">Blue · NE Stair:</strong> Assigned to Exit 3
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-orange-500/20 border border-orange-400 shrink-0" />
+                <span>
+                  <strong className="text-orange-300">Orange · SE Stair:</strong> Assigned to Exit 4
+                </span>
+              </div>
+            </>
+          ) : (
+            <>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-pink-500/20 border border-pink-400 shrink-0" />
+                <span>
+                  <strong className="text-pink-300">Pink · Exit 1:</strong> 6215–16, 6312–17
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-emerald-500/20 border border-emerald-400 shrink-0" />
+                <span>
+                  <strong className="text-emerald-300">Green · Exit 2:</strong> 621–23, 6217, 631–33, 6318
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-blue-500/20 border border-blue-400 shrink-0" />
+                <span>
+                  <strong className="text-blue-300">Blue · Exit 3:</strong> 624–26, 634–36
+                </span>
+              </div>
+              <div className="flex items-center gap-2 text-slate-300">
+                <span className="w-3 h-3 rounded-xs bg-orange-500/20 border border-orange-400 shrink-0" />
+                <span>
+                  <strong className="text-orange-300">Orange · Exit 4:</strong> 627–629, 6210–6214, 637–639, 6310–6311
+                </span>
+              </div>
+            </>
+          )}
         </div>
       )}
     </div>

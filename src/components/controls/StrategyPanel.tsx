@@ -23,6 +23,9 @@ interface StrategyPanelProps {
   isCompleted: boolean;
   isPlaying: boolean;
   configNotice: string | null;
+  appliedPlanName?: string | null;
+  hasCustomRoomWaves?: boolean;
+  onClearAppliedPlan?: () => void;
 }
 
 const SCENARIO_OPTIONS: {
@@ -83,6 +86,9 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
   isCompleted,
   isPlaying,
   configNotice,
+  appliedPlanName = null,
+  hasCustomRoomWaves = false,
+  onClearAppliedPlan,
 }) => {
   const [showPhysics, setShowPhysics] = useState(false);
 
@@ -103,6 +109,23 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
             </span>
           )}
         </div>
+
+        {appliedPlanName && (
+          <div className="rounded-lg bg-emerald-500/10 border border-emerald-400/30 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <span className="font-medium text-emerald-200 truncate" title={appliedPlanName}>
+              Optimized: {appliedPlanName}
+            </span>
+            {onClearAppliedPlan && (
+              <button
+                type="button"
+                onClick={onClearAppliedPlan}
+                className="text-[11px] font-semibold text-emerald-300 hover:text-white underline shrink-0 cursor-pointer"
+              >
+                Reset
+              </button>
+            )}
+          </div>
+        )}
 
         <div className="space-y-2" role="radiogroup" aria-label="Evacuation strategy">
           {SCENARIO_OPTIONS.map((opt) => {
@@ -177,42 +200,53 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       {scenario === 'STAGGERED' && (
         <div className="p-4 space-y-2.5 bg-[#0b0f19]/40">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-slate-200">Floor Departure Delays</h3>
-            <span className="text-[11px] text-slate-400">seconds</span>
+            <h3 className="text-xs font-semibold text-slate-200">
+              {hasCustomRoomWaves ? 'Per-Room Departure Waves Active' : 'Floor Departure Delays'}
+            </h3>
+            {!hasCustomRoomWaves && <span className="text-[11px] text-slate-400">seconds</span>}
           </div>
-          <div className="grid grid-cols-3 gap-2">
-            {availableFloors.map((floor) => (
-              <div
-                key={floor}
-                className="bg-[#1c253b] border border-white/[0.08] rounded-md p-2"
-              >
-                <label
-                  htmlFor={`delay-floor-${floor}`}
-                  className="block text-[11px] font-medium text-slate-400 mb-1"
-                >
-                  Floor {floor}
-                </label>
-                <div className="flex items-center gap-1">
-                  <input
-                    id={`delay-floor-${floor}`}
-                    type="number"
-                    min={0}
-                    max={300}
-                    step={5}
-                    value={floorDelaysS[floor] ?? 0}
-                    onChange={(e) =>
-                      onFloorDelayChange(floor, Math.max(0, Number(e.target.value) || 0))
-                    }
-                    className="w-full text-xs font-semibold font-mono text-slate-50 tabular-nums bg-transparent focus:outline-none"
-                  />
-                  <span className="text-[11px] text-slate-400">s</span>
-                </div>
+          {hasCustomRoomWaves ? (
+            <p className="text-[11px] text-emerald-300/90 leading-relaxed">
+              Individual room departure waves (+0s onward) are active on top of floor base timings
+              — see Escape Action Plan below or click Reset to edit uniform floor delays.
+            </p>
+          ) : (
+            <>
+              <div className="grid grid-cols-3 gap-2">
+                {availableFloors.map((floor) => (
+                  <div
+                    key={floor}
+                    className="bg-[#1c253b] border border-white/[0.08] rounded-md p-2"
+                  >
+                    <label
+                      htmlFor={`delay-floor-${floor}`}
+                      className="block text-[11px] font-medium text-slate-400 mb-1"
+                    >
+                      Floor {floor}
+                    </label>
+                    <div className="flex items-center gap-1">
+                      <input
+                        id={`delay-floor-${floor}`}
+                        type="number"
+                        min={0}
+                        max={300}
+                        step={5}
+                        value={floorDelaysS[floor] ?? 0}
+                        onChange={(e) =>
+                          onFloorDelayChange(floor, Math.max(0, Number(e.target.value) || 0))
+                        }
+                        className="w-full text-xs font-semibold font-mono text-slate-50 tabular-nums bg-transparent focus:outline-none"
+                      />
+                      <span className="text-[11px] text-slate-400">s</span>
+                    </div>
+                  </div>
+                ))}
               </div>
-            ))}
-          </div>
-          <p className="text-[11px] text-slate-400">
-            Analysis parameter only — not a directive for real emergencies.
-          </p>
+              <p className="text-[11px] text-slate-400">
+                Analysis parameter only — not a directive for real emergencies.
+              </p>
+            </>
+          )}
         </div>
       )}
 

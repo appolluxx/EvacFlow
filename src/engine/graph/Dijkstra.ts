@@ -88,13 +88,17 @@ class MinPriorityQueue<T> {
 
 export class Dijkstra {
   /**
-   * Find shortest path from origin to any exit in the graph (Baseline)
+   * Find shortest path from origin to any matching target node (generic exit search)
    */
-  public static findShortestPathToExit(graph: Graph, originNodeId: string): PathResult | null {
+  public static findShortestPathToTarget(
+    graph: Graph,
+    originNodeId: string,
+    isTarget: (nodeId: string) => boolean
+  ): PathResult | null {
     const originNode = graph.getNode(originNodeId);
     if (!originNode) return null;
 
-    if (originNode.type === 'EXIT') {
+    if (isTarget(originNodeId)) {
       return { path: [originNodeId], edgeIds: [], totalDistanceM: 0 };
     }
 
@@ -115,9 +119,7 @@ export class Dijkstra {
       if (visited.has(u)) continue;
       visited.add(u);
 
-      const uNode = graph.getNode(u);
-      if (uNode && uNode.type === 'EXIT') {
-        // Reconstruct path
+      if (isTarget(u)) {
         return this.reconstructPath(originNodeId, u, prevNode, prevEdge, dist.get(u)!);
       }
 
@@ -151,6 +153,32 @@ export class Dijkstra {
     }
 
     return null;
+  }
+
+  /**
+   * Find shortest path from origin to any exit in the graph (Baseline)
+   */
+  public static findShortestPathToExit(graph: Graph, originNodeId: string): PathResult | null {
+    return this.findShortestPathToTarget(
+      graph,
+      originNodeId,
+      (id) => graph.getNode(id)?.type === 'EXIT'
+    );
+  }
+
+  /**
+   * Find shortest path from origin to a specific target exit node
+   */
+  public static findShortestPathToSpecificExit(
+    graph: Graph,
+    originNodeId: string,
+    targetExitId: string
+  ): PathResult | null {
+    return this.findShortestPathToTarget(
+      graph,
+      originNodeId,
+      (id) => id === targetExitId && graph.getNode(id)?.type === 'EXIT'
+    );
   }
 
   /**

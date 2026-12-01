@@ -11,10 +11,16 @@ export interface RouteAssignment {
   unassignedReason?: string;
 }
 
+function pathUsesStair(graph: Graph, route: PathResult | null): boolean {
+  if (!route) return false;
+  return route.edgeIds.some((id) => graph.getEdge(id)?.isStair === true);
+}
+
 export class RouteGenerator {
   /**
    * Generates route assignments and release delays for a collection of agents
-   * according to the specified scenario rules in Sections 9 & 12.
+   * according to scenario rules (Baseline / Zoning / Staggered) plus optional
+   * per-room stairwell/exit routing and metered wave delays from the optimizer.
    */
   public static assignRoutes(
     graph: Graph,
@@ -23,9 +29,38 @@ export class RouteGenerator {
   ): Map<string, RouteAssignment> {
     const assignments = new Map<string, RouteAssignment>();
 
-    // Cache computed paths for origin nodes under Baseline / Staggered / Zoning
     const baselineCache = new Map<string, PathResult | null>();
-    const zoningCache = new Map<string, PathResult | null>();
+    const stairCache = new Map<string, PathResult | null>();
+    const exitCache = new Map<string, PathResult | null>();
+
+    const getBaselineRoute = (originId: string): PathResult | null => {
+      let route = baselineCache.get(originId);
+      if (route === undefined) {
+        route = Dijkstra.findShortestPathToExit(graph, originId);
+        baselineCache.set(originId, route);
+      }
+      return route;
+    };
+
+    const getStairRoute = (originId: string, stairwellId: string): PathResult | null => {
+      const key = `${originId}:${stairwellId}`;
+      let route = stairCache.get(key);
+      if (route === undefined) {
+        route = Dijkstra.findShortestPathWithStairwell(graph, originId, stairwellId);
+        stairCache.set(key, route);
+      }
+      return route;
+    };
+
+    const getExitRoute = (originId: string, exitId: string): PathResult | null => {
+      const key = `${originId}:${exitId}`;
+      let route = exitCache.get(key);
+      if (route === undefined) {
+        route = Dijkstra.findShortestPathToSpecificExit(graph, originId, exitId);
+        exitCache.set(key, route);
+      }
+      return route;
+    };
 
     for (const agent of agents) {
       const originNode = graph.getNode(agent.originNodeId);
@@ -40,20 +75,30 @@ export class RouteGenerator {
         continue;
       }
 
-      if (config.scenario === 'BASELINE') {
-        let route = baselineCache.get(agent.originNodeId);
-        if (route === undefined) {
-          route = Dijkstra.findShortestPathToExit(graph, agent.originNodeId);
-          baselineCache.set(agent.originNodeId, route);
-        }
+      const roomDelayS = config.roomDelaysS?.[originNode.id] ?? 0;
+      const roomExitOverride = config.roomExitAssignments?.[originNode.id];
+      const roomStairOverride = config.roomStairAssignments?.[originNode.id];
 
-        assignments.set(agent.id, {
-          agentId: agent.id,
-          route,
-          releaseDelayS: agent.reactionDelayS,
-          isAssigned: route !== null,
-          unassignedReason: route ? undefined : 'No valid path to an exit found.',
-        });
+      // 1. Determine route (per-room overrides take priority when valid)
+      let route: PathResult | null = null;
+      let unassignedReason: string | undefined;
+
+      if (roomExitOverride) {
+        route = getExitRoute(originNode.id, roomExitOverride);
+        if (!route) {
+          unassignedReason = `No route to assigned exit "${roomExitOverride}".`;
+        }
+      } else if (roomStairOverride) {
+        const directRoute = getBaselineRoute(originNode.id);
+        if (originNode.floor > 1 || pathUsesStair(graph, directRoute)) {
+          route = getStairRoute(originNode.id, roomStairOverride);
+          if (!route) {
+            unassignedReason = `No route through assigned stairwell "${roomStairOverride}" to exit.`;
+          }
+        } else {
+          route = directRoute;
+          if (!route) unassignedReason = 'No valid path to an exit found.';
+        }
       } else if (config.scenario === 'ZONING') {
         const zoneId = originNode.zoneId;
         const assignedStairwell = zoneId ? config.zoneAssignments[zoneId] : undefined;
@@ -62,45 +107,36 @@ export class RouteGenerator {
           assignments.set(agent.id, {
             agentId: agent.id,
             route: null,
-            releaseDelayS: agent.reactionDelayS,
+            releaseDelayS: Math.max(0, agent.reactionDelayS + roomDelayS),
             isAssigned: false,
             unassignedReason: `Zone "${zoneId || 'unspecified'}" has no assigned stairwell in configuration.`,
           });
           continue;
         }
 
-        const cacheKey = `${agent.originNodeId}:${assignedStairwell}`;
-        let route = zoningCache.get(cacheKey);
-        if (route === undefined) {
-          route = Dijkstra.findShortestPathWithStairwell(graph, agent.originNodeId, assignedStairwell);
-          zoningCache.set(cacheKey, route);
+        route = getStairRoute(originNode.id, assignedStairwell);
+        if (!route) {
+          unassignedReason = `No route through assigned stairwell "${assignedStairwell}" to exit.`;
         }
-
-        assignments.set(agent.id, {
-          agentId: agent.id,
-          route,
-          releaseDelayS: agent.reactionDelayS,
-          isAssigned: route !== null,
-          unassignedReason: route ? undefined : `No route through assigned stairwell "${assignedStairwell}" to exit.`,
-        });
-      } else if (config.scenario === 'STAGGERED') {
-        let route = baselineCache.get(agent.originNodeId);
-        if (route === undefined) {
-          route = Dijkstra.findShortestPathToExit(graph, agent.originNodeId);
-          baselineCache.set(agent.originNodeId, route);
+      } else {
+        route = getBaselineRoute(originNode.id);
+        if (!route) {
+          unassignedReason = 'No valid path to an exit found.';
         }
-
-        const floorDelay = config.floorDelaysS[agent.originFloor] ?? 0;
-        const totalDelay = Math.max(0, agent.reactionDelayS + floorDelay);
-
-        assignments.set(agent.id, {
-          agentId: agent.id,
-          route,
-          releaseDelayS: totalDelay,
-          isAssigned: route !== null,
-          unassignedReason: route ? undefined : 'No valid path to an exit found.',
-        });
       }
+
+      // 2. Determine release delay
+      const floorDelayS =
+        config.scenario === 'STAGGERED' ? (config.floorDelaysS[agent.originFloor] ?? 0) : 0;
+      const totalDelay = Math.max(0, agent.reactionDelayS + floorDelayS + roomDelayS);
+
+      assignments.set(agent.id, {
+        agentId: agent.id,
+        route,
+        releaseDelayS: totalDelay,
+        isAssigned: route !== null,
+        unassignedReason,
+      });
     }
 
     return assignments;

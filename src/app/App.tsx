@@ -11,11 +11,17 @@ import {
 } from '../data/building6Model';
 import { BuildingData } from '../types/graph';
 import { ScenarioType, SimulationConfig, DEFAULT_SIMULATION_CONSTANTS } from '../types/scenario';
-import { SimulationMetrics, BatchResult } from '../types/results';
+import {
+  SimulationMetrics,
+  BatchResult,
+  OptimizationReport,
+  OptimizationCandidate,
+} from '../types/results';
 import { AgentSnapshot } from '../types/agent';
 import { Graph } from '../engine/graph/Graph';
 import { SimulationEngine } from '../engine/SimulationEngine';
 import { GraphValidator } from '../engine/graph/GraphValidator';
+import { EvacuationOptimizer } from '../analytics/EvacuationOptimizer';
 import { BuildingCanvas } from '../components/canvas/BuildingCanvas';
 import { TransportBar } from '../components/controls/TransportBar';
 import { StrategyPanel } from '../components/controls/StrategyPanel';
@@ -31,6 +37,7 @@ import {
   Download,
   FileSpreadsheet,
   BarChart3,
+  Sparkles,
   X,
 } from 'lucide-react';
 
@@ -89,11 +96,41 @@ export const App: React.FC = () => {
   const [stairSpeedFactor, setStairSpeedFactor] = useState<number>(
     DEFAULT_SIMULATION_CONSTANTS.DEFAULT_STAIR_SPEED_FACTOR
   );
+  const [roomStairAssignments, setRoomStairAssignments] = useState<Record<string, string>>({});
+  const [roomExitAssignments, setRoomExitAssignments] = useState<Record<string, string>>({});
+  const [roomDelaysS, setRoomDelaysS] = useState<Record<string, number>>({});
+  const [appliedPlanMeta, setAppliedPlanMeta] = useState<{ id: string; name: string } | null>(null);
+
+  // Least-Bottleneck Optimizer State
+  const [optimizationReport, setOptimizationReport] = useState<OptimizationReport | null>(null);
+  const [isOptimizing, setIsOptimizing] = useState<boolean>(false);
+  const [optimizerProgress, setOptimizerProgress] = useState<{
+    completed: number;
+    total: number;
+    label: string;
+  }>({ completed: 0, total: 10, label: '' });
+  const [optimizerError, setOptimizerError] = useState<string | null>(null);
+  const optimizerWorkerRef = useRef<Worker | null>(null);
+
   const [configNotice, setConfigNotice] = useState<string | null>(null);
 
   const canvasSectionRef = useRef<HTMLDivElement | null>(null);
+  const pendingAutoPlayRef = useRef<boolean>(false);
+
+  const clearAppliedOverrides = useCallback(() => {
+    setRoomStairAssignments({});
+    setRoomExitAssignments({});
+    setRoomDelaysS({});
+    setAppliedPlanMeta(null);
+  }, []);
 
   const handleBuildingChange = (buildingId: string) => {
+    optimizerWorkerRef.current?.terminate();
+    optimizerWorkerRef.current = null;
+    setIsOptimizing(false);
+    setOptimizationReport(null);
+    setOptimizerError(null);
+    clearAppliedOverrides();
     setSelectedBuildingId(buildingId);
     setSelectedFloor(0);
     setHighlightedEdgeId(null);
@@ -148,6 +185,11 @@ export const App: React.FC = () => {
       playbackSpeed: 1,
       floorDelaysS,
       zoneAssignments,
+      roomStairAssignments:
+        Object.keys(roomStairAssignments).length > 0 ? roomStairAssignments : undefined,
+      roomExitAssignments:
+        Object.keys(roomExitAssignments).length > 0 ? roomExitAssignments : undefined,
+      roomDelaysS: Object.keys(roomDelaysS).length > 0 ? roomDelaysS : undefined,
       randomSeed: seed,
       walkingSpeedMinMps: walkingSpeedMin,
       walkingSpeedMaxMps: walkingSpeedMax,
@@ -157,6 +199,9 @@ export const App: React.FC = () => {
       scenario,
       floorDelaysS,
       zoneAssignments,
+      roomStairAssignments,
+      roomExitAssignments,
+      roomDelaysS,
       seed,
       walkingSpeedMin,
       walkingSpeedMax,
@@ -190,7 +235,9 @@ export const App: React.FC = () => {
     setSnapshots(engine.getSnapshot());
     setTimeSeries([{ timeS: 0, evacuatedCount: 0 }]);
     setHighlightedEdgeId(null);
-    setIsPlaying(false);
+    const shouldAutoPlay = pendingAutoPlayRef.current;
+    pendingAutoPlayRef.current = false;
+    setIsPlaying(shouldAutoPlay);
   }, [activeBuilding, buildConfig]);
 
   useEffect(() => {
@@ -337,6 +384,101 @@ export const App: React.FC = () => {
     [activeGraph]
   );
 
+  // Clean up optimizer worker if unmounted
+  useEffect(() => {
+    return () => {
+      optimizerWorkerRef.current?.terminate();
+    };
+  }, []);
+
+  const handleRunOptimizer = useCallback(() => {
+    if (!validation.isValid || isOptimizing) return;
+
+    setIsOptimizing(true);
+    setOptimizerError(null);
+    setOptimizerProgress({ completed: 0, total: 10, label: 'Initializing escape search...' });
+    document
+      .getElementById('bottleneck-optimizer-section')
+      ?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+
+    const baseConfig = buildConfig();
+
+    try {
+      const worker = new Worker(new URL('../workers/Optimizer.worker.ts', import.meta.url), {
+        type: 'module',
+      });
+      optimizerWorkerRef.current = worker;
+
+      worker.onmessage = (e: MessageEvent) => {
+        const msg = e.data;
+        if (msg.type === 'PROGRESS') {
+          setOptimizerProgress(msg.progress);
+        } else if (msg.type === 'COMPLETE') {
+          worker.terminate();
+          optimizerWorkerRef.current = null;
+          setOptimizationReport(msg.report as OptimizationReport);
+          setIsOptimizing(false);
+        } else if (msg.type === 'ERROR') {
+          worker.terminate();
+          optimizerWorkerRef.current = null;
+          setOptimizerError(msg.error || 'Optimization failed.');
+          setIsOptimizing(false);
+        }
+      };
+
+      worker.onerror = (err) => {
+        worker.terminate();
+        optimizerWorkerRef.current = null;
+        setOptimizerError(err.message || 'Optimizer worker failed.');
+        setIsOptimizing(false);
+      };
+
+      worker.postMessage({
+        building: activeBuilding,
+        baseConfig,
+        seed,
+      });
+    } catch {
+      setTimeout(() => {
+        try {
+          const res = EvacuationOptimizer.optimize({
+            building: activeBuilding,
+            baseConfig,
+            seed,
+            onProgress: (p) => setOptimizerProgress(p),
+          });
+          setOptimizationReport(res);
+        } catch (err) {
+          setOptimizerError(err instanceof Error ? err.message : 'Optimization failed.');
+        } finally {
+          setIsOptimizing(false);
+        }
+      }, 20);
+    }
+  }, [validation.isValid, isOptimizing, buildConfig, activeBuilding, seed]);
+
+  const handleApplyCandidate = useCallback(
+    (candidate: OptimizationCandidate, autoPlay: boolean) => {
+      pendingAutoPlayRef.current = autoPlay;
+      setScenario(candidate.scenario);
+      setFloorDelaysS(candidate.floorDelaysS);
+      setZoneAssignments(candidate.zoneAssignments);
+      setRoomStairAssignments(candidate.roomStairAssignments);
+      setRoomExitAssignments(candidate.roomExitAssignments);
+      setRoomDelaysS(candidate.roomDelaysS);
+      setAppliedPlanMeta({ id: candidate.id, name: candidate.name });
+      setConfigNotice('Optimal plan applied');
+      canvasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+    },
+    []
+  );
+
+  const handleClearAppliedPlan = useCallback(() => {
+    clearAppliedOverrides();
+    setScenario('BASELINE');
+    setConfigNotice('Default plan restored');
+  }, [clearAppliedOverrides]);
+
   // JSON Import / Export
   const fileInputRef = useRef<HTMLInputElement | null>(null);
 
@@ -358,6 +500,12 @@ export const App: React.FC = () => {
       const content = event.target?.result as string;
       const res = SerializationUtil.importFromJson(content);
       if (res.success && res.data) {
+        optimizerWorkerRef.current?.terminate();
+        optimizerWorkerRef.current = null;
+        setIsOptimizing(false);
+        setOptimizationReport(null);
+        setOptimizerError(null);
+        clearAppliedOverrides();
         setCustomBuilding(res.data);
         setSelectedBuildingId(res.data.metadata.id);
         setSelectedFloor(0);
@@ -491,6 +639,18 @@ export const App: React.FC = () => {
 
             <button
               type="button"
+              onClick={handleRunOptimizer}
+              disabled={!validation.isValid || isOptimizing}
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-emerald-400/35 bg-emerald-600/15 text-emerald-200 hover:bg-emerald-600/25 hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
+              title="Find least-bottleneck evacuation plan"
+              aria-label="Find least-bottleneck escape plan"
+            >
+              <Sparkles className="w-3.5 h-3.5" />
+              <span className="hidden sm:inline">Optimize</span>
+            </button>
+
+            <button
+              type="button"
               onClick={() => setIsBatchModalOpen(true)}
               className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-400/35 bg-blue-600/20 text-blue-200 hover:bg-blue-600/30 hover:text-white transition-colors cursor-pointer"
               title="Batch compare strategies"
@@ -578,6 +738,9 @@ export const App: React.FC = () => {
               segmentManager={engineRef.current?.getSegmentManager()}
               highlightedEdgeId={highlightedEdgeId}
               onClearHighlight={() => setHighlightedEdgeId(null)}
+              roomStairAssignments={roomStairAssignments}
+              roomDelaysS={roomDelaysS}
+              activePlanLabel={appliedPlanMeta?.name ?? null}
             />
           </div>
 
@@ -586,6 +749,7 @@ export const App: React.FC = () => {
             <StrategyPanel
               scenario={scenario}
               onScenarioChange={(sc) => {
+                clearAppliedOverrides();
                 setScenario(sc);
                 setHighlightedEdgeId(null);
                 const label =
@@ -596,12 +760,14 @@ export const App: React.FC = () => {
               availableStairwells={availableStairwells}
               zoneAssignments={zoneAssignments}
               onZoneAssignmentChange={(zoneId, stairwellId) => {
+                clearAppliedOverrides();
                 setZoneAssignments((prev) => ({ ...prev, [zoneId]: stairwellId }));
                 setConfigNotice('Zone updated');
               }}
               availableFloors={availableFloors}
               floorDelaysS={floorDelaysS}
               onFloorDelayChange={(floor, delayS) => {
+                clearAppliedOverrides();
                 setFloorDelaysS((prev) => ({ ...prev, [floor]: delayS }));
                 setConfigNotice('Delay updated');
               }}
@@ -623,6 +789,9 @@ export const App: React.FC = () => {
               isCompleted={isCompleted}
               isPlaying={isPlaying}
               configNotice={configNotice}
+              appliedPlanName={appliedPlanMeta?.name ?? null}
+              hasCustomRoomWaves={Object.keys(roomDelaysS).length > 0}
+              onClearAppliedPlan={handleClearAppliedPlan}
             />
           </div>
         </div>
@@ -640,6 +809,14 @@ export const App: React.FC = () => {
           highlightedEdgeId={highlightedEdgeId}
           onHighlightEdge={setHighlightedEdgeId}
           onSelectBottleneck={handleSelectBottleneck}
+          optimizationReport={optimizationReport}
+          isOptimizing={isOptimizing}
+          optimizerProgress={optimizerProgress}
+          optimizerError={optimizerError}
+          appliedCandidateId={appliedPlanMeta?.id ?? null}
+          onRunOptimizer={handleRunOptimizer}
+          onApplyCandidate={handleApplyCandidate}
+          onClearAppliedPlan={handleClearAppliedPlan}
         />
       </main>
 
