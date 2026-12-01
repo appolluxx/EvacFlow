@@ -22,3 +22,9 @@ dist-ssr
 *.njsproj
 *.sln
 *.sw?
+
+# Temporary design inspection captures and question caches
+.impeccable/mocks/
+.impeccable/questions/
+.impeccable/review/
+

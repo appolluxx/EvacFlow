@@ -8,6 +8,16 @@ import { CsvExporter } from '../../utils/exportCsv';
 import { SerializationUtil } from '../../utils/serialization';
 import { X, Play, Download, CheckCircle2, AlertTriangle, Loader2 } from 'lucide-react';
 
+const SCENARIO_LABELS: Record<string, string> = {
+  BASELINE: 'Baseline',
+  ZONING: 'Zoning',
+  STAGGERED: 'Staggered',
+};
+
+function formatScenarioLabel(scenario: string): string {
+  return SCENARIO_LABELS[scenario] ?? scenario;
+}
+
 interface BatchModalProps {
   isOpen: boolean;
   onClose: () => void;
@@ -58,12 +68,22 @@ export const BatchModal: React.FC<BatchModalProps> = ({
     }
   }, [existingResults]);
 
-  // Terminate worker if modal unmounts
   useEffect(() => {
     return () => {
       workerRef.current?.terminate();
     };
   }, []);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && !isRunning) {
+        onClose();
+      }
+    };
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isOpen, isRunning, onClose]);
 
   if (!isOpen) return null;
 
@@ -156,7 +176,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
         setCurrentProgress({
           completed: overallCompleted,
           total: totalRuns,
-          text: `Running ${sc} (${iterations} iterations)...`,
+          text: `Running ${formatScenarioLabel(sc)} (${iterations} iterations)...`,
         });
 
         const res = await runScenarioInWorker(sc, simConfig, () => {
@@ -165,7 +185,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
           setCurrentProgress({
             completed: overallCompleted,
             total: totalRuns,
-            text: `Running ${sc} — iteration ${iterInScenario} of ${iterations}`,
+            text: `Running ${formatScenarioLabel(sc)} — iteration ${iterInScenario} of ${iterations}`,
           });
         });
 
@@ -209,20 +229,20 @@ export const BatchModal: React.FC<BatchModalProps> = ({
 
   return (
     <div
-      className="fixed inset-0 z-50 bg-slate-900/50 backdrop-blur-xs flex items-center justify-center p-4"
+      className="fixed inset-0 z-50 bg-[#0b0f19]/80 backdrop-blur-xs flex items-center justify-center p-4"
       role="dialog"
       aria-modal="true"
       aria-labelledby="batch-modal-title"
     >
-      <div className="bg-white border border-slate-200 rounded-2xl max-w-3xl w-full p-6 shadow-xl space-y-5 max-h-[90vh] overflow-y-auto">
-        <div className="flex items-start justify-between pb-3 border-b border-slate-200">
+      <div className="bg-[#131a2a] border border-white/[0.1] rounded-2xl max-w-3xl w-full p-6 space-y-5 max-h-[90vh] overflow-y-auto">
+        <div className="flex items-start justify-between pb-3 border-b border-white/[0.08]">
           <div>
-            <h2 id="batch-modal-title" className="text-base font-bold text-slate-900">
+            <h2 id="batch-modal-title" className="text-base font-bold text-slate-50">
               Batch Strategy Comparison (Paired Seeds)
             </h2>
-            <p className="text-xs text-slate-600 mt-0.5">
+            <p className="text-xs text-slate-400 mt-1">
               Evaluates Baseline, Zoning, and Staggered on{' '}
-              <span className="font-semibold text-slate-800">{building.metadata.name}</span> using
+              <span className="font-semibold text-slate-200">{building.metadata.name}</span> using
               identical per-seed occupant characteristics.
             </p>
           </div>
@@ -230,7 +250,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
             type="button"
             onClick={onClose}
             disabled={isRunning}
-            className="p-1.5 rounded-lg text-slate-500 hover:bg-slate-100 hover:text-slate-900 disabled:opacity-40 transition-colors"
+            className="p-1.5 rounded-lg text-slate-400 hover:bg-[#1c253b] hover:text-slate-100 disabled:opacity-40 transition-colors cursor-pointer"
             aria-label="Close modal"
           >
             <X className="w-4 h-4" />
@@ -239,10 +259,10 @@ export const BatchModal: React.FC<BatchModalProps> = ({
 
         {/* Inputs */}
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+          <div className="p-3.5 bg-[#0b0f19]/75 border border-white/[0.08] rounded-xl">
             <label
               htmlFor="batch-iterations-input"
-              className="text-xs font-semibold text-slate-800 block mb-1.5"
+              className="text-xs font-semibold text-slate-200 block mb-1.5"
             >
               Iterations per strategy
             </label>
@@ -253,18 +273,20 @@ export const BatchModal: React.FC<BatchModalProps> = ({
               max={50}
               value={iterations}
               disabled={isRunning}
-              onChange={(e) => setIterations(Math.max(1, Math.min(50, Number(e.target.value) || 10)))}
-              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-900 tabular-nums"
+              onChange={(e) =>
+                setIterations(Math.max(1, Math.min(50, Number(e.target.value) || 10)))
+              }
+              className="w-full bg-[#1c253b] border border-white/[0.1] rounded-lg px-3 py-1.5 text-sm font-semibold font-mono text-slate-50 tabular-nums"
             />
-            <span className="text-[11px] text-slate-500 mt-1 block">
-              Recommended: 10 runs per strategy ({iterations * 3} total runs)
+            <span className="text-[11px] text-slate-400 mt-1.5 block">
+              Runs {iterations * 3} total simulations (recommended: 10 per strategy)
             </span>
           </div>
 
-          <div className="p-3.5 bg-slate-50 border border-slate-200 rounded-xl">
+          <div className="p-3.5 bg-[#0b0f19]/75 border border-white/[0.08] rounded-xl">
             <label
               htmlFor="batch-seed-input"
-              className="text-xs font-semibold text-slate-800 block mb-1.5"
+              className="text-xs font-semibold text-slate-200 block mb-1.5"
             >
               Starting Random Seed
             </label>
@@ -274,9 +296,9 @@ export const BatchModal: React.FC<BatchModalProps> = ({
               value={baseSeed}
               disabled={isRunning}
               onChange={(e) => setBaseSeed(Number(e.target.value) || 1001)}
-              className="w-full bg-white border border-slate-300 rounded-lg px-3 py-1.5 text-sm font-semibold text-slate-900 tabular-nums"
+              className="w-full bg-[#1c253b] border border-white/[0.1] rounded-lg px-3 py-1.5 text-sm font-semibold font-mono text-slate-50 tabular-nums"
             />
-            <span className="text-[11px] text-slate-500 mt-1 block">
+            <span className="text-[11px] text-slate-400 mt-1.5 block">
               Seeds used: {baseSeed} through {baseSeed + iterations - 1}
             </span>
           </div>
@@ -284,19 +306,19 @@ export const BatchModal: React.FC<BatchModalProps> = ({
 
         {/* Progress Indicator */}
         {isRunning && (
-          <div className="space-y-2 p-4 rounded-xl bg-blue-50 border border-blue-200">
+          <div className="space-y-2 p-4 rounded-xl bg-blue-500/10 border border-blue-400/30">
             <div className="flex items-center justify-between text-xs">
-              <span className="inline-flex items-center gap-2 text-blue-900 font-semibold">
-                <Loader2 className="w-4 h-4 animate-spin text-blue-600" />
+              <span className="inline-flex items-center gap-2 text-blue-200 font-semibold">
+                <Loader2 className="w-4 h-4 animate-spin text-blue-400" />
                 {currentProgress.text}
               </span>
-              <span className="font-semibold text-blue-800 tabular-nums">
+              <span className="font-semibold font-mono text-blue-200 tabular-nums">
                 {currentProgress.completed} / {currentProgress.total} runs
               </span>
             </div>
-            <div className="w-full bg-blue-100 h-2 rounded-full overflow-hidden">
+            <div className="w-full bg-[#1c253b] h-2 rounded-full overflow-hidden">
               <div
-                className="bg-blue-600 h-full transition-all duration-200"
+                className="bg-blue-500 h-full transition-all duration-200"
                 style={{
                   width: `${
                     currentProgress.total > 0
@@ -310,8 +332,8 @@ export const BatchModal: React.FC<BatchModalProps> = ({
         )}
 
         {errorMsg && (
-          <div className="p-3 rounded-lg bg-red-50 border border-red-200 text-xs text-red-800 flex items-center gap-2">
-            <AlertTriangle className="w-4 h-4 text-red-600 shrink-0" />
+          <div className="p-3 rounded-lg bg-red-500/15 border border-red-400/35 text-xs text-red-200 flex items-center gap-2">
+            <AlertTriangle className="w-4 h-4 text-red-400 shrink-0" />
             <span>{errorMsg}</span>
           </div>
         )}
@@ -320,14 +342,14 @@ export const BatchModal: React.FC<BatchModalProps> = ({
         {batchResults.length > 0 && (
           <div className="space-y-3">
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h3 className="text-xs font-semibold uppercase tracking-wide text-slate-700">
+              <h3 className="text-xs font-semibold text-slate-200">
                 Comparison Results (n = {batchResults[0].iterations} runs per strategy)
               </h3>
               <div className="flex items-center gap-2">
                 <button
                   type="button"
                   onClick={handleExportRawRunsCsv}
-                  className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#1c253b] hover:bg-[#24304c] text-slate-200 transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Raw Runs CSV
@@ -335,7 +357,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
                 <button
                   type="button"
                   onClick={handleExportSummaryCsv}
-                  className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+                  className="inline-flex items-center gap-1 text-xs font-medium px-2.5 py-1.5 rounded-lg border border-white/[0.08] bg-[#1c253b] hover:bg-[#24304c] text-slate-200 transition-colors cursor-pointer"
                 >
                   <Download className="w-3.5 h-3.5" />
                   Summary CSV
@@ -343,10 +365,10 @@ export const BatchModal: React.FC<BatchModalProps> = ({
               </div>
             </div>
 
-            <div className="overflow-x-auto border border-slate-200 rounded-xl">
+            <div className="overflow-x-auto border border-white/[0.08] rounded-xl">
               <table className="w-full text-left text-xs">
                 <thead>
-                  <tr className="bg-slate-50 text-slate-600 border-b border-slate-200">
+                  <tr className="bg-[#1c253b] text-slate-300 border-b border-white/[0.08]">
                     <th className="py-2.5 px-3 font-semibold">Strategy</th>
                     <th className="py-2.5 px-3 font-semibold">Mean Time (± SD)</th>
                     <th className="py-2.5 px-3 font-semibold">vs. Baseline</th>
@@ -355,7 +377,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
                     <th className="py-2.5 px-3 font-semibold">Completed</th>
                   </tr>
                 </thead>
-                <tbody className="divide-y divide-slate-200 tabular-nums">
+                <tbody className="divide-y divide-white/[0.08] tabular-nums">
                   {batchResults.map((r) => {
                     const reduction =
                       baseline?.meanEvacuationTimeS && r.meanEvacuationTimeS
@@ -366,26 +388,26 @@ export const BatchModal: React.FC<BatchModalProps> = ({
                         : null;
 
                     return (
-                      <tr key={r.scenario} className="hover:bg-slate-50">
-                        <td className="py-2.5 px-3 font-semibold text-slate-900">
-                          {r.scenario}
+                      <tr key={r.scenario} className="hover:bg-[#1c253b]/60 transition-colors">
+                        <td className="py-2.5 px-3 font-semibold text-slate-100">
+                          {formatScenarioLabel(r.scenario)}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-800">
+                        <td className="py-2.5 px-3 text-slate-200 font-mono">
                           {r.meanEvacuationTimeS !== null
                             ? `${r.meanEvacuationTimeS}s ± ${r.sdEvacuationTimeS ?? 0}s`
                             : 'Incomplete'}
                         </td>
                         <td className="py-2.5 px-3 font-semibold">
                           {r.scenario === 'BASELINE' ? (
-                            <span className="text-slate-500 font-normal">Reference (0%)</span>
+                            <span className="text-slate-400 font-normal">Reference (0%)</span>
                           ) : reduction !== null ? (
                             <span
                               className={
                                 reduction > 0.5
-                                  ? 'text-emerald-700'
+                                  ? 'text-emerald-400'
                                   : reduction < -0.5
-                                    ? 'text-red-700'
-                                    : 'text-slate-600'
+                                    ? 'text-red-400'
+                                    : 'text-slate-300'
                               }
                             >
                               {reduction > 0.5
@@ -398,16 +420,18 @@ export const BatchModal: React.FC<BatchModalProps> = ({
                             'N/A'
                           )}
                         </td>
-                        <td className="py-2.5 px-3 text-slate-800">
+                        <td className="py-2.5 px-3 text-slate-200 font-mono">
                           {r.meanPeakDensityPpm2.toFixed(2)} p/m²
                         </td>
-                        <td className="py-2.5 px-3 text-slate-800">{r.meanMaxWaitS}s</td>
+                        <td className="py-2.5 px-3 text-slate-200 font-mono">
+                          {r.meanMaxWaitS}s
+                        </td>
                         <td className="py-2.5 px-3">
                           <span
-                            className={`inline-flex items-center gap-1 font-medium ${
+                            className={`inline-flex items-center gap-1 font-medium font-mono ${
                               r.completedRuns === r.iterations
-                                ? 'text-emerald-700'
-                                : 'text-amber-700'
+                                ? 'text-emerald-400'
+                                : 'text-amber-400'
                             }`}
                           >
                             <CheckCircle2 className="w-3.5 h-3.5" />
@@ -420,7 +444,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
                 </tbody>
               </table>
             </div>
-            <p className="text-[11px] text-slate-500">
+            <p className="text-[11px] text-slate-400 leading-relaxed">
               Results are conditioned on the current building graph, speeds, delays, and zone
               assignments. Lower modeled evacuation time does not independently establish
               real-world safety.
@@ -429,12 +453,12 @@ export const BatchModal: React.FC<BatchModalProps> = ({
         )}
 
         {/* Footer */}
-        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-slate-200">
+        <div className="flex items-center justify-end gap-2.5 pt-3 border-t border-white/[0.08]">
           {isRunning ? (
             <button
               type="button"
               onClick={handleCancel}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-red-300 bg-red-50 hover:bg-red-100 text-red-700 transition-colors"
+              className="px-4 py-2 text-xs font-semibold rounded-lg border border-red-400/35 bg-red-500/15 hover:bg-red-500/25 text-red-200 transition-colors cursor-pointer"
             >
               Cancel Run
             </button>
@@ -442,7 +466,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
             <button
               type="button"
               onClick={onClose}
-              className="px-4 py-2 text-xs font-semibold rounded-lg border border-slate-200 bg-white hover:bg-slate-50 text-slate-700 transition-colors"
+              className="px-4 py-2 text-xs font-semibold rounded-lg border border-white/[0.08] bg-[#1c253b] hover:bg-[#24304c] text-slate-200 transition-colors cursor-pointer"
             >
               Close
             </button>
@@ -451,7 +475,7 @@ export const BatchModal: React.FC<BatchModalProps> = ({
             type="button"
             onClick={handleStartBatch}
             disabled={isRunning}
-            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-700 disabled:opacity-50 text-white transition-colors"
+            className="inline-flex items-center gap-1.5 px-4 py-2 text-xs font-semibold rounded-lg bg-blue-600 hover:bg-blue-500 disabled:opacity-50 text-white transition-colors cursor-pointer"
           >
             <Play className="w-3.5 h-3.5 fill-current" />
             {batchResults.length > 0 ? 'Re-run All 3 Strategies' : 'Run All 3 Strategies'}

@@ -1,0 +1,454 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-12-01T17:54:00Z",
+  "title": "Design System: EvacFlow",
+  "extensions": {
+    "colorMeta": {
+      "cobalt-accent": {
+        "role": "primary",
+        "displayName": "Cobalt Accent",
+        "description": "Global focus-visible ring, selection tint, Recharts progress curve, Zoning bars, and Exit 3 canvas beacon.",
+        "tonalRamp": [
+          "oklch(15% 0.188 259.8)",
+          "oklch(27% 0.188 259.8)",
+          "oklch(39% 0.188 259.8)",
+          "oklch(51% 0.188 259.8)",
+          "oklch(63% 0.188 259.8)",
+          "oklch(75% 0.188 259.8)",
+          "oklch(85% 0.188 259.8)",
+          "oklch(95% 0.188 259.8)"
+        ]
+      },
+      "cobalt-action": {
+        "role": "primary",
+        "displayName": "Cobalt Action",
+        "canonical": "oklch(54.6% 0.245 262.881)",
+        "description": "Solid primary simulation and batch execution trigger buttons.",
+        "tonalRamp": [
+          "oklch(15% 0.246 262.9)",
+          "oklch(27% 0.246 262.9)",
+          "oklch(39% 0.246 262.9)",
+          "oklch(51% 0.246 262.9)",
+          "oklch(63% 0.246 262.9)",
+          "oklch(75% 0.246 262.9)",
+          "oklch(85% 0.246 262.9)",
+          "oklch(95% 0.246 262.9)"
+        ]
+      },
+      "cobalt-action-hover": {
+        "role": "primary",
+        "displayName": "Cobalt Action Hover",
+        "canonical": "oklch(62.3% 0.214 259.815)",
+        "description": "Hover state for solid cobalt action buttons.",
+        "tonalRamp": [
+          "oklch(15% 0.207 259.2)",
+          "oklch(27% 0.207 259.2)",
+          "oklch(39% 0.207 259.2)",
+          "oklch(51% 0.207 259.2)",
+          "oklch(63% 0.207 259.2)",
+          "oklch(75% 0.207 259.2)",
+          "oklch(85% 0.207 259.2)",
+          "oklch(95% 0.207 259.2)"
+        ]
+      },
+      "obsidian-base": {
+        "role": "neutral",
+        "displayName": "Obsidian Base",
+        "description": "Root shell ground, 2D CAD floor plan viewport, segmented tracks, and recessed input wells.",
+        "tonalRamp": [
+          "oklch(15% 0.022 267.3)",
+          "oklch(27% 0.022 267.3)",
+          "oklch(39% 0.022 267.3)",
+          "oklch(51% 0.022 267.3)",
+          "oklch(63% 0.022 267.3)",
+          "oklch(75% 0.022 267.3)",
+          "oklch(85% 0.022 267.3)",
+          "oklch(95% 0.022 267.3)"
+        ]
+      },
+      "slate-surface": {
+        "role": "neutral",
+        "displayName": "Slate Surface",
+        "description": "Primary structural plane for header, footer, canvas card, transport bar, KPI tiles, and modal shell.",
+        "tonalRamp": [
+          "oklch(15% 0.033 265.7)",
+          "oklch(27% 0.033 265.7)",
+          "oklch(39% 0.033 265.7)",
+          "oklch(51% 0.033 265.7)",
+          "oklch(63% 0.033 265.7)",
+          "oklch(75% 0.033 265.7)",
+          "oklch(85% 0.033 265.7)",
+          "oklch(95% 0.033 265.7)"
+        ]
+      },
+      "slate-raised": {
+        "role": "neutral",
+        "displayName": "Slate Raised",
+        "description": "Elevated interactive surface for secondary controls, active segmented pills, table headers, and tooltips.",
+        "tonalRamp": [
+          "oklch(15% 0.043 266.5)",
+          "oklch(27% 0.043 266.5)",
+          "oklch(39% 0.043 266.5)",
+          "oklch(51% 0.043 266.5)",
+          "oklch(63% 0.043 266.5)",
+          "oklch(75% 0.043 266.5)",
+          "oklch(85% 0.043 266.5)",
+          "oklch(95% 0.043 266.5)"
+        ]
+      },
+      "slate-raised-hover": {
+        "role": "neutral",
+        "displayName": "Slate Raised Hover",
+        "description": "Hover plane for raised utility, export, and transport controls.",
+        "tonalRamp": [
+          "oklch(15% 0.053 265.8)",
+          "oklch(27% 0.053 265.8)",
+          "oklch(39% 0.053 265.8)",
+          "oklch(51% 0.053 265.8)",
+          "oklch(63% 0.053 265.8)",
+          "oklch(75% 0.053 265.8)",
+          "oklch(85% 0.053 265.8)",
+          "oklch(95% 0.053 265.8)"
+        ]
+      },
+      "ice-ink": {
+        "role": "neutral",
+        "displayName": "Ice Ink",
+        "description": "High-contrast primary text for brand titles, KPI numerals, and active controls.",
+        "tonalRamp": [
+          "oklch(15% 0.003 247.9)",
+          "oklch(27% 0.003 247.9)",
+          "oklch(39% 0.003 247.9)",
+          "oklch(51% 0.003 247.9)",
+          "oklch(63% 0.003 247.9)",
+          "oklch(75% 0.003 247.9)",
+          "oklch(85% 0.003 247.9)",
+          "oklch(95% 0.003 247.9)"
+        ]
+      },
+      "slate-body": {
+        "role": "neutral",
+        "displayName": "Slate Body",
+        "description": "Standard foreground ink for plain-English summaries, button labels, and data rows.",
+        "tonalRamp": [
+          "oklch(15% 0.013 255.5)",
+          "oklch(27% 0.013 255.5)",
+          "oklch(39% 0.013 255.5)",
+          "oklch(51% 0.013 255.5)",
+          "oklch(63% 0.013 255.5)",
+          "oklch(75% 0.013 255.5)",
+          "oklch(85% 0.013 255.5)",
+          "oklch(95% 0.013 255.5)"
+        ]
+      },
+      "slate-secondary": {
+        "role": "neutral",
+        "displayName": "Slate Secondary",
+        "description": "Muted captions, KPI titles, chart axes, helper text, and waiting occupant canvas dots.",
+        "tonalRamp": [
+          "oklch(15% 0.035 256.8)",
+          "oklch(27% 0.035 256.8)",
+          "oklch(39% 0.035 256.8)",
+          "oklch(51% 0.035 256.8)",
+          "oklch(63% 0.035 256.8)",
+          "oklch(75% 0.035 256.8)",
+          "oklch(85% 0.035 256.8)",
+          "oklch(95% 0.035 256.8)"
+        ]
+      },
+      "slate-muted": {
+        "role": "neutral",
+        "displayName": "Slate Muted",
+        "description": "Baseline bar fill in Strategy Comparison chart and neutral border accents.",
+        "tonalRamp": [
+          "oklch(15% 0.041 257.4)",
+          "oklch(27% 0.041 257.4)",
+          "oklch(39% 0.041 257.4)",
+          "oklch(51% 0.041 257.4)",
+          "oklch(63% 0.041 257.4)",
+          "oklch(75% 0.041 257.4)",
+          "oklch(85% 0.041 257.4)",
+          "oklch(95% 0.041 257.4)"
+        ]
+      },
+      "emerald-egress": {
+        "role": "semantic",
+        "displayName": "Emerald Egress",
+        "description": "Low density (< 1.0 p/m²), completed state, evacuated counters, Staggered bars, and Exit 2 / Sports Field.",
+        "tonalRamp": [
+          "oklch(15% 0.149 162.5)",
+          "oklch(27% 0.149 162.5)",
+          "oklch(39% 0.149 162.5)",
+          "oklch(51% 0.149 162.5)",
+          "oklch(63% 0.149 162.5)",
+          "oklch(75% 0.149 162.5)",
+          "oklch(85% 0.149 162.5)",
+          "oklch(95% 0.149 162.5)"
+        ]
+      },
+      "sky-moving": {
+        "role": "semantic",
+        "displayName": "Sky Moving",
+        "description": "Actively moving occupant dots on the 2D canvas and legend key.",
+        "tonalRamp": [
+          "oklch(15% 0.139 232.7)",
+          "oklch(27% 0.139 232.7)",
+          "oklch(39% 0.139 232.7)",
+          "oklch(51% 0.139 232.7)",
+          "oklch(63% 0.139 232.7)",
+          "oklch(75% 0.139 232.7)",
+          "oklch(85% 0.139 232.7)",
+          "oklch(95% 0.139 232.7)"
+        ]
+      },
+      "amber-caution": {
+        "role": "semantic",
+        "displayName": "Amber Caution",
+        "description": "Moderate density (1.0-2.0 p/m²), active Pause transport button, stairwell tags, and bottleneck highlight.",
+        "tonalRamp": [
+          "oklch(15% 0.165 70.1)",
+          "oklch(27% 0.165 70.1)",
+          "oklch(39% 0.165 70.1)",
+          "oklch(51% 0.165 70.1)",
+          "oklch(63% 0.165 70.1)",
+          "oklch(75% 0.165 70.1)",
+          "oklch(85% 0.165 70.1)",
+          "oklch(95% 0.165 70.1)"
+        ]
+      },
+      "orange-congested": {
+        "role": "semantic",
+        "displayName": "Orange Congested",
+        "description": "High crowd density (2.0-3.0 p/m²), active Heatmap On toggle, and Exit 4.",
+        "tonalRamp": [
+          "oklch(15% 0.187 47.6)",
+          "oklch(27% 0.187 47.6)",
+          "oklch(39% 0.187 47.6)",
+          "oklch(51% 0.187 47.6)",
+          "oklch(63% 0.187 47.6)",
+          "oklch(75% 0.187 47.6)",
+          "oklch(85% 0.187 47.6)",
+          "oklch(95% 0.187 47.6)"
+        ]
+      },
+      "red-critical": {
+        "role": "semantic",
+        "displayName": "Red Critical",
+        "description": "Critical density (>= 3.0 p/m²), queued occupants waiting for space, validation issues, and Assembly A marker.",
+        "tonalRamp": [
+          "oklch(15% 0.208 25.3)",
+          "oklch(27% 0.208 25.3)",
+          "oklch(39% 0.208 25.3)",
+          "oklch(51% 0.208 25.3)",
+          "oklch(63% 0.208 25.3)",
+          "oklch(75% 0.208 25.3)",
+          "oklch(85% 0.208 25.3)",
+          "oklch(95% 0.208 25.3)"
+        ]
+      }
+    },
+    "typographyMeta": {
+      "display": {
+        "displayName": "KPI Metric Readout",
+        "purpose": "24px JetBrains Mono bold tabular numerals on the 4 primary KPI telemetry cards."
+      },
+      "headline": {
+        "displayName": "Brand & Modal Heading",
+        "purpose": "16px bold system sans for the EvacFlow header wordmark and Batch Strategy Comparison title."
+      },
+      "title": {
+        "displayName": "Panel & Chart Title",
+        "purpose": "14px semibold system sans for strategy rail, chart panels, and bottleneck table headings."
+      },
+      "body": {
+        "displayName": "Summary & Analytical Copy",
+        "purpose": "14px plain-English outcome summary paired with 12px workbench descriptions and diagnostics."
+      },
+      "label": {
+        "displayName": "Control & Badge Label",
+        "purpose": "12px buttons, table headers, and segmented toggles plus 11px status/severity pills."
+      },
+      "mono": {
+        "displayName": "Tabular Telemetry Mono",
+        "purpose": "12px JetBrains Mono tabular-nums for live timer, evacuated ratio, seeds, delays, and table metrics."
+      }
+    },
+    "shadows": [],
+    "elevationNote": "Border-defined 3-layer elevation (#0b0f19 -> #131a2a -> #1c253b) with 1px rgba(255, 255, 255, 0.08-0.14) hairline borders; zero box-shadows.",
+    "motion": [
+      {
+        "name": "ease-standard",
+        "value": "cubic-bezier(0.4, 0, 0.2, 1)",
+        "purpose": "Default Tailwind easing curve shared across all interactive hover and state transitions."
+      },
+      {
+        "name": "duration-control",
+        "value": "150ms",
+        "purpose": "Color and border transitions on transport buttons, segmented pills, radio cards, and table rows."
+      },
+      {
+        "name": "duration-progress",
+        "value": "200ms",
+        "purpose": "Width interpolation on live occupant evacuation and batch worker progress bars."
+      },
+      {
+        "name": "spin-loader",
+        "value": "1s linear infinite",
+        "purpose": "Continuous rotation for the BatchModal Web Worker loading indicator."
+      }
+    ],
+    "breakpoints": [
+      {
+        "name": "sm",
+        "value": "640px",
+        "purpose": "Switches mobile stacked cards to desktop tables, reveals Run CSV/Batch labels, and grows canvas height to 380px."
+      },
+      {
+        "name": "md",
+        "value": "768px",
+        "purpose": "Reveals Import JSON and Export JSON labels in the top workbench bar."
+      },
+      {
+        "name": "lg",
+        "value": "1024px",
+        "purpose": "Activates 12-column workbench split (8/4), 4-column KPI strip, 2-column chart row, and 430px canvas height."
+      },
+      {
+        "name": "xl",
+        "value": "1280px",
+        "purpose": "Widens canvas span to 9/3 split (~336px strategy rail), 4-column courtyard legend, and 450px canvas height."
+      }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Play Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Primary transport trigger on the docked toolbar (`Start Simulation`, `Resume`, `Replay`; shifts to amber when pausing).",
+      "html": "<button type=\"button\" class=\"ds-btn-play\"><svg class=\"ds-btn-icon\" viewBox=\"0 0 24 24\" fill=\"currentColor\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><polygon points=\"6 3 20 12 6 21 6 3\"></polygon></svg><span>Start Simulation</span></button>",
+      "css": ".ds-btn-play { display: inline-flex; align-items: center; gap: 6px; height: 32px; padding: 0 14px; border: none; border-radius: 8px; background-color: #155dfc; color: #f8fafc; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 12px; font-weight: 600; line-height: 16px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), opacity 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-play:hover { background-color: #2b7fff; } .ds-btn-play:active { opacity: 0.92; } .ds-btn-play:focus-visible { outline: 2px solid var(--evac-accent, #3b82f6); outline-offset: 2px; } .ds-btn-play:disabled { opacity: 0.4; cursor: not-allowed; } .ds-btn-icon { width: 14px; height: 14px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Raised Control Button",
+      "kind": "button",
+      "refersTo": "button-raised",
+      "description": "Secondary raised slate button used for Step, Reset, Import/Export JSON, and CSV downloads.",
+      "html": "<button type=\"button\" class=\"ds-btn-raised\"><svg class=\"ds-btn-raised-icon\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><line x1=\"6\" x2=\"6\" y1=\"4\" y2=\"20\"></line><polygon points=\"10 4 20 12 10 20 10 4\"></polygon></svg><span>Step</span></button>",
+      "css": ".ds-btn-raised { display: inline-flex; align-items: center; gap: 4px; height: 32px; padding: 0 10px; border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); border-radius: 8px; background-color: var(--evac-bg-raised, #1c253b); color: #e2e8f0; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; font-size: 12px; font-weight: 500; line-height: 16px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-btn-raised:hover { background-color: #24304c; color: #ffffff; } .ds-btn-raised:active { background-color: #162033; } .ds-btn-raised:focus-visible { outline: 2px solid var(--evac-accent, #3b82f6); outline-offset: 2px; } .ds-btn-raised:disabled { opacity: 0.4; cursor: not-allowed; } .ds-btn-raised-icon { width: 14px; height: 14px; flex-shrink: 0; }"
+    },
+    {
+      "name": "Segmented Control Group",
+      "kind": "nav",
+      "refersTo": "segmented-group",
+      "description": "Recessed obsidian track housing mutually exclusive Playback Speed and Floor View pills.",
+      "html": "<div class=\"ds-seg-group\" role=\"group\" aria-label=\"Playback speed\"><button type=\"button\" class=\"ds-seg-btn\">1x</button><button type=\"button\" class=\"ds-seg-btn ds-seg-btn-active\" aria-pressed=\"true\">2x</button><button type=\"button\" class=\"ds-seg-btn\">5x</button><button type=\"button\" class=\"ds-seg-btn\">10x</button></div>",
+      "css": ".ds-seg-group { display: inline-flex; align-items: center; height: 32px; padding: 2px; border-radius: 8px; background-color: var(--evac-bg-base, #0b0f19); border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-seg-btn { height: 100%; padding: 0 8px; border: 1px solid transparent; border-radius: 6px; background: transparent; color: var(--evac-text-secondary, #94a3b8); font-size: 12px; font-weight: 500; font-variant-numeric: tabular-nums; cursor: pointer; transition: color 150ms cubic-bezier(0.4, 0, 0.2, 1), background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-seg-btn:hover { color: #e2e8f0; } .ds-seg-btn:focus-visible { outline: 2px solid var(--evac-accent, #3b82f6); outline-offset: 2px; } .ds-seg-btn-active { background-color: var(--evac-bg-raised, #1c253b); color: #ffffff; border-color: rgba(255, 255, 255, 0.12); }"
+    },
+    {
+      "name": "Dark Telemetry Card",
+      "kind": "card",
+      "refersTo": "kpi-card",
+      "description": "Border-defined KPI readout card pairing muted labels, semantic density badge, and JetBrains Mono metrics.",
+      "html": "<div class=\"ds-kpi-card\"><div class=\"ds-kpi-head\"><span class=\"ds-kpi-label\">Peak Crowd Density</span><span class=\"ds-kpi-badge\">Moderate</span></div><div class=\"ds-kpi-value-row\"><span class=\"ds-kpi-value\">1.84</span><span class=\"ds-kpi-unit\">persons/m²</span></div><p class=\"ds-kpi-sub\">Current max: 0.92 persons/m²</p></div>",
+      "css": ".ds-kpi-card { width: 240px; padding: 14px; border-radius: 12px; background-color: var(--evac-bg-surface, #131a2a); border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-kpi-head { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-kpi-label { font-size: 12px; font-weight: 500; color: var(--evac-text-secondary, #94a3b8); } .ds-kpi-badge { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 9999px; background-color: rgba(245, 158, 11, 0.15); border: 1px solid rgba(251, 191, 36, 0.35); color: #fcd34d; } .ds-kpi-value-row { margin-top: 6px; display: flex; align-items: baseline; gap: 6px; font-variant-numeric: tabular-nums; } .ds-kpi-value { font-family: \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-size: 24px; font-weight: 700; line-height: 32px; color: var(--evac-text-primary, #f8fafc); } .ds-kpi-unit { font-size: 12px; font-weight: 500; color: var(--evac-text-secondary, #94a3b8); } .ds-kpi-sub { margin: 4px 0 0; font-size: 12px; font-variant-numeric: tabular-nums; color: var(--evac-text-secondary, #94a3b8); }"
+    },
+    {
+      "name": "Strategy Option Radio Card",
+      "kind": "input",
+      "refersTo": "card-surface",
+      "description": "Interactive strategy selector option (`Baseline`, `Zoning`, `Staggered`) with cobalt selection outline.",
+      "html": "<div class=\"ds-strategy-group\" role=\"radiogroup\" aria-label=\"Evacuation strategy\"><button type=\"button\" class=\"ds-strategy-opt ds-strategy-opt-active\" role=\"radio\" aria-checked=\"true\"><div class=\"ds-strategy-row\"><span class=\"ds-strategy-title\">Zoning (Assigned Stairs)</span><span class=\"ds-strategy-radio ds-strategy-radio-active\"><span class=\"ds-strategy-dot\"></span></span></div><p class=\"ds-strategy-desc\">Each building zone is routed strictly through its assigned stairwell.</p></button><button type=\"button\" class=\"ds-strategy-opt\" role=\"radio\" aria-checked=\"false\"><div class=\"ds-strategy-row\"><span class=\"ds-strategy-title\">Staggered (Phased Floors)</span><span class=\"ds-strategy-radio\"></span></div><p class=\"ds-strategy-desc\">Shortest routes with delayed departure timing configured per floor.</p></button></div>",
+      "css": ".ds-strategy-group { width: 290px; display: flex; flex-direction: column; gap: 8px; padding: 12px; border-radius: 12px; background-color: var(--evac-bg-surface, #131a2a); border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-strategy-opt { width: 100%; text-align: left; padding: 12px; border-radius: 8px; border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); background-color: rgba(11, 15, 25, 0.6); cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1), border-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-strategy-opt:hover { background-color: rgba(28, 37, 59, 0.7); } .ds-strategy-opt:focus-visible { outline: 2px solid var(--evac-accent, #3b82f6); outline-offset: 2px; } .ds-strategy-opt-active { border-color: rgba(59, 130, 246, 0.7); background-color: var(--evac-bg-raised, #1c253b); } .ds-strategy-opt-active:hover { background-color: var(--evac-bg-raised, #1c253b); } .ds-strategy-row { display: flex; align-items: center; justify-content: space-between; gap: 8px; } .ds-strategy-title { font-size: 12px; font-weight: 600; color: var(--evac-text-primary, #f8fafc); } .ds-strategy-radio { width: 14px; height: 14px; border-radius: 9999px; border: 1px solid #475569; display: inline-flex; align-items: center; justify-content: center; flex-shrink: 0; } .ds-strategy-radio-active { border-color: var(--evac-accent, #3b82f6); background-color: var(--evac-accent, #3b82f6); } .ds-strategy-dot { width: 6px; height: 6px; border-radius: 9999px; background-color: #ffffff; } .ds-strategy-desc { margin: 4px 0 0; font-size: 11px; line-height: 1.5; color: var(--evac-text-secondary, #94a3b8); }"
+    },
+    {
+      "name": "Semantic Density Pill",
+      "kind": "chip",
+      "refersTo": "pill-semantic",
+      "description": "Translucent threshold-encoded status pills (`Low`, `Moderate`, `High`, `Critical`) reserved strictly for safety signals.",
+      "html": "<div class=\"ds-pill-stage\"><span class=\"ds-pill ds-pill-low\">Low</span><span class=\"ds-pill ds-pill-moderate\">Moderate</span><span class=\"ds-pill ds-pill-high\">High</span><span class=\"ds-pill ds-pill-critical\">Critical</span></div>",
+      "css": ".ds-pill-stage { display: inline-flex; flex-wrap: wrap; align-items: center; gap: 8px; padding: 10px 12px; border-radius: 10px; background-color: var(--evac-bg-surface, #131a2a); border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-pill { display: inline-flex; align-items: center; padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; line-height: 16px; border: 1px solid transparent; } .ds-pill-low { background-color: rgba(16, 185, 129, 0.15); border-color: rgba(52, 211, 153, 0.35); color: #6ee7b7; } .ds-pill-moderate { background-color: rgba(245, 158, 11, 0.15); border-color: rgba(251, 191, 36, 0.35); color: #fcd34d; } .ds-pill-high { background-color: rgba(249, 115, 22, 0.15); border-color: rgba(251, 146, 60, 0.35); color: #fdba74; } .ds-pill-critical { background-color: rgba(239, 68, 68, 0.15); border-color: rgba(248, 113, 113, 0.35); color: #fca5a5; }"
+    },
+    {
+      "name": "Interactive Bottleneck Row",
+      "kind": "custom",
+      "refersTo": "card-surface",
+      "description": "Signature diagnostic row linking congestion ranking to the 2D floor map via hover and click highlight.",
+      "html": "<div class=\"ds-bn-wrap\"><div class=\"ds-bn-row ds-bn-row-active\" tabindex=\"0\" role=\"button\" aria-pressed=\"true\"><span class=\"ds-bn-rank\">#1</span><span class=\"ds-bn-loc\"><span>NW Stairwell (Fl. 2 to Fl. 1)</span><svg class=\"ds-bn-crosshair\" viewBox=\"0 0 24 24\" fill=\"none\" stroke=\"currentColor\" stroke-width=\"2\" stroke-linecap=\"round\" stroke-linejoin=\"round\" aria-hidden=\"true\"><circle cx=\"12\" cy=\"12\" r=\"10\"></circle><line x1=\"22\" x2=\"18\" y1=\"12\" y2=\"12\"></line><line x1=\"6\" x2=\"2\" y1=\"12\" y2=\"12\"></line><line x1=\"12\" x2=\"12\" y1=\"6\" y2=\"2\"></line><line x1=\"12\" x2=\"12\" y1=\"22\" y2=\"18\"></line></svg></span><span class=\"ds-bn-type\">Stairwell</span><span class=\"ds-bn-sev\">CRITICAL</span><span class=\"ds-bn-metric\">3.42 p/m²</span></div><div class=\"ds-bn-row\" tabindex=\"0\" role=\"button\" aria-pressed=\"false\"><span class=\"ds-bn-rank\">#2</span><span class=\"ds-bn-loc\"><span>North Corridor (Rm 621 to NW Stair)</span></span><span class=\"ds-bn-type ds-bn-type-corridor\">Corridor</span><span class=\"ds-bn-sev ds-bn-sev-high\">HIGH</span><span class=\"ds-bn-metric\">2.38 p/m²</span></div></div>",
+      "css": ".ds-bn-wrap { width: 100%; max-width: 520px; border-radius: 8px; background-color: var(--evac-bg-surface, #131a2a); border: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); overflow: hidden; font-family: ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, \"Segoe UI\", sans-serif; } .ds-bn-row { display: flex; flex-wrap: wrap; align-items: center; gap: 10px; padding: 10px 12px; font-size: 12px; cursor: pointer; transition: background-color 150ms cubic-bezier(0.4, 0, 0.2, 1); } .ds-bn-row + .ds-bn-row { border-top: 1px solid var(--evac-border-subtle, rgba(255, 255, 255, 0.08)); } .ds-bn-row:hover { background-color: rgba(28, 37, 59, 0.7); } .ds-bn-row:focus-visible { outline: 2px solid var(--evac-accent, #3b82f6); outline-offset: -2px; } .ds-bn-row-active { background-color: rgba(245, 158, 11, 0.1); box-shadow: inset 0 0 0 1px rgba(251, 191, 36, 0.4); } .ds-bn-row-active:hover { background-color: rgba(245, 158, 11, 0.14); } .ds-bn-rank { font-family: \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 600; font-variant-numeric: tabular-nums; color: #f1f5f9; } .ds-bn-loc { flex: 1; min-width: 140px; display: inline-flex; align-items: center; gap: 6px; font-weight: 500; color: #f1f5f9; } .ds-bn-crosshair { width: 14px; height: 14px; color: #fcd34d; flex-shrink: 0; } .ds-bn-type { padding: 2px 8px; border-radius: 4px; font-size: 11px; font-weight: 500; background-color: rgba(245, 158, 11, 0.15); border: 1px solid rgba(251, 191, 36, 0.35); color: #fcd34d; } .ds-bn-type-corridor { background-color: rgba(51, 65, 85, 0.4); border-color: rgba(255, 255, 255, 0.12); color: #cbd5e1; } .ds-bn-sev { padding: 2px 8px; border-radius: 9999px; font-size: 11px; font-weight: 600; background-color: rgba(239, 68, 68, 0.15); border: 1px solid rgba(248, 113, 113, 0.35); color: #fca5a5; } .ds-bn-sev-high { background-color: rgba(249, 115, 22, 0.15); border-color: rgba(251, 146, 60, 0.35); color: #fdba74; } .ds-bn-metric { font-family: \"JetBrains Mono\", ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace; font-weight: 600; font-variant-numeric: tabular-nums; color: #f1f5f9; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "The Standard Dark Analytics Shell",
+    "overview": "EvacFlow executes a Standard Dark Analytics Shell at Linear's craft bar: crisp geometric hierarchy, zero visual clutter, and tactile controls built for high-focus evacuation simulation and field walkthroughs. Every structural chrome surface recedes across three calibrated dark slate planes separated exclusively by 1px translucent hairline rules, allowing the live 2D architectural floor plan, occupant movement dots, density heatmap bands, and plain-English bottleneck diagnostics to command immediate attention.\n\nRather than decorating a dashboard with drop shadows, marketing gradients, or nested chrome boxes, the interface keeps telemetry grounded in precision. Primary actions sit in a compact cobalt register, operational density thresholds reserve the 10% semantic color budget, and all quantitative readouts share aligned monospaced numerals so safety researchers and school facility coordinators can compare Baseline, Zoning, and Staggered evacuation dynamics without visual friction. This system strictly enforces 100% clear English copy and transparent reporting of synthetic model conditions.",
+    "keyCharacteristics": [
+      "**Three-plane dark slate architecture:** Obsidian base canvas (`#0b0f19`), slate card surfaces (`#131a2a`), and raised interactive controls (`#1c253b`) define spatial order without drop shadows.",
+      "**Strict 60/30/10 chromatic discipline:** 60% dark slate structural planes, 30% crisp ice/slate typography and cobalt interactive controls, and 10% semantic density and agent-state signals.",
+      "**Interactive spatial telemetry:** Selecting or hovering a ranked bottleneck row highlights that exact corridor or stairwell segment directly on the 2D floor plan and switches floors automatically.",
+      "**Aligned tabular metrics:** Self-hosted `JetBrains Mono` (`500`, `600`, `700`) with `tabular-nums` locks ticking timers, peak densities, queue waits, and batch tables cleanly into columns.",
+      "**Cross-device diagnostic clarity:** Desktop 12-column workbench splits and dense comparison tables collapse cleanly into touch-friendly single-column layouts and diagnostic cards below `640px`."
+    ],
+    "rules": [
+      {
+        "name": "The 60/30/10 Restraint Rule",
+        "body": "Keep 60% of every viewport in dark slate surfaces (`#0b0f19`, `#131a2a`, `#1c253b`), 30% in neutral ink and cobalt controls, and 10% in semantic status accents so crowd congestion spikes register instantaneously.",
+        "section": "colors"
+      },
+      {
+        "name": "The Semantic Signal Monopoly Rule",
+        "body": "Reserve emerald, amber, orange, and red exclusively for safety thresholds, queue states, and validation feedback; never spend those hues on decorative chrome or neutral navigation.",
+        "section": "colors"
+      },
+      {
+        "name": "The Tabular Precision Rule",
+        "body": "Every numeric readout that updates over time or aligns across rows—timers, densities, queue counts, percentages, and seeds—must carry `tabular-nums` (and `JetBrains Mono` for primary figures) so columns never jitter during simulation playback.",
+        "section": "typography"
+      },
+      {
+        "name": "The Two-Voice Ceiling Rule",
+        "body": "Never introduce a third display or serif typeface; pair only `ui-sans-serif` for plain-English prose and controls with `JetBrains Mono` for calibrated measurements.",
+        "section": "typography"
+      },
+      {
+        "name": "The Spatial-First Split Rule",
+        "body": "Keep the 2D floor plan canvas and its docked transport bar dominant above the fold (`>= 66%` desktop width) with the strategy rail docked beside it, never burying playback controls in drawers or secondary tabs.",
+        "section": "layout"
+      },
+      {
+        "name": "The Desktop Table / Mobile Card Rule",
+        "body": "Render dense multi-column diagnostics (`Where Congestion Occurred` and `Batch Comparison`) as hairline-ruled tables at `>= 640px` and as stacked summary cards below `640px` so horizontal page scrolling never occurs.",
+        "section": "layout"
+      },
+      {
+        "name": "The Border-Over-Shadow Rule",
+        "body": "Never add drop shadows or blurred outer glows to cards, buttons, or modals; establish every plane boundary with tonal step shifts (`#0b0f19` -> `#131a2a` -> `#1c253b`) and `1px` translucent borders (`0.06` to `0.14` white alpha).",
+        "section": "elevation"
+      },
+      {
+        "name": "The Three-Plane Ceiling Rule",
+        "body": "Keep stacked containers within three dark slate planes (`base`, `surface`, `raised`) plus interactive hover (`#24304c`); never nest cards inside cards beyond one recessed inset well.",
+        "section": "elevation"
+      },
+      {
+        "name": "The Nested Radius Discipline Rule",
+        "body": "Outer structural cards hold `12px` corners while nested tables, radio options, and segmented tracks step down to `8px`, and inner active pills step down to `6px`, preventing concentric corner pinching.",
+        "section": "shapes"
+      }
+    ],
+    "dos": [
+      "**Do** enforce the 3-layer dark slate elevation (`#0b0f19` -> `#131a2a` -> `#1c253b`) with `1px solid rgba(255, 255, 255, 0.08)` borders and zero drop shadows.",
+      "**Do** apply `JetBrains Mono` (`tabular-nums`) to every live timer, occupant count, density readout, seed, and table metric column.",
+      "**Do** preserve the 60/30/10 color balance so semantic emerald/amber/orange/red hues remain unmistakable signals for egress safety and crowd thresholds.",
+      "**Do** keep all UI labels, legends, tooltips, and bottleneck explanations in plain, concise English rather than exposing raw graph IDs.",
+      "**Do** maintain clear `2px solid #3b82f6` `:focus-visible` indicators and `>= 4.5:1` text contrast across all dark surfaces and translucent semantic pills.",
+      "**Do** collapse desktop tables into stacked summary cards below `640px` (`sm:`) so mobile field reviews remain readable without horizontal page overflow."
+    ],
+    "donts": [
+      "**Don't** add drop shadows, frosted glass chrome cards, or multi-stop decorative gradients to workbench panels or buttons.",
+      "**Don't** mix non-English UI strings, decorative kickers/eyebrows above headings, or emoji/unicode glyph icons in place of `lucide-react` stroke icons.",
+      "**Don't** reset or mutate active playback speed controls with distracting animations or hide primary transport controls behind secondary tabs.",
+      "**Don't** spend amber, orange, or red accents on neutral buttons, borders, or decorative charts where they could dilute `>= 2.0 p/m²` bottleneck alerts.",
+      "**Don't** stack more than three dark slate surface tiers or nest bordered card containers arbitrarily inside existing cards."
+    ]
+  }
+}

@@ -29,6 +29,7 @@ import {
   AlertCircle,
   Upload,
   Download,
+  FileSpreadsheet,
   BarChart3,
   X,
 } from 'lucide-react';
@@ -56,6 +57,7 @@ export const App: React.FC = () => {
   const availableStairwells = useMemo(() => activeGraph.getStairwells(), [activeGraph]);
 
   const [selectedFloor, setSelectedFloor] = useState<number>(0);
+  const [highlightedEdgeId, setHighlightedEdgeId] = useState<string | null>(null);
 
   // 2. Scenario & Simulation Parameters
   const [scenario, setScenario] = useState<ScenarioType>('BASELINE');
@@ -89,9 +91,12 @@ export const App: React.FC = () => {
   );
   const [configNotice, setConfigNotice] = useState<string | null>(null);
 
+  const canvasSectionRef = useRef<HTMLDivElement | null>(null);
+
   const handleBuildingChange = (buildingId: string) => {
     setSelectedBuildingId(buildingId);
     setSelectedFloor(0);
+    setHighlightedEdgeId(null);
     setBatchResults([]);
     if (buildingId === 'building-6-courtyard-model') {
       setZoneAssignments(BUILDING6_ZONE_ASSIGNMENTS);
@@ -135,6 +140,7 @@ export const App: React.FC = () => {
     [activeBuilding, scenario, zoneAssignments]
   );
 
+  // NOTE: Exclude playbackSpeed so toggling 1x/2x/5x/10x mid-run never resets the engine
   const buildConfig = useCallback(
     (): SimulationConfig => ({
       scenario,
@@ -158,7 +164,7 @@ export const App: React.FC = () => {
     ]
   );
 
-  // Synchronous lazy engine initialization so frame 0 renders all occupants immediately
+  // Synchronous lazy engine initialization so Frame 0 immediately shows all occupants
   const engineRef = useRef<SimulationEngine | null>(null);
   if (!engineRef.current) {
     engineRef.current = new SimulationEngine(activeBuilding, buildConfig());
@@ -183,6 +189,7 @@ export const App: React.FC = () => {
     setMetrics(engine.getMetrics());
     setSnapshots(engine.getSnapshot());
     setTimeSeries([{ timeS: 0, evacuatedCount: 0 }]);
+    setHighlightedEdgeId(null);
     setIsPlaying(false);
   }, [activeBuilding, buildConfig]);
 
@@ -248,7 +255,7 @@ export const App: React.FC = () => {
   }, [isPlaying, playbackSpeed]);
 
   // Transport Controls
-  const handleTogglePlay = () => {
+  const handleTogglePlay = useCallback(() => {
     if (!validation.isValid) return;
     if (engineRef.current?.isCompleted()) {
       initEngine();
@@ -256,7 +263,7 @@ export const App: React.FC = () => {
       return;
     }
     setIsPlaying((prev) => !prev);
-  };
+  }, [validation.isValid, initEngine]);
 
   const handleStep = () => {
     if (!validation.isValid) return;
@@ -272,9 +279,63 @@ export const App: React.FC = () => {
     }
   };
 
-  const handleReset = () => {
+  const handleReset = useCallback(() => {
     initEngine();
-  };
+  }, [initEngine]);
+
+  // Global Keyboard Shortcuts (Space: Play/Pause, R: Reset, H: Heatmap)
+  useEffect(() => {
+    const onKeyDown = (e: KeyboardEvent) => {
+      if (isBatchModalOpen) return;
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      const target = e.target as HTMLElement | null;
+      const tag = target?.tagName ?? '';
+      if (
+        tag === 'INPUT' ||
+        tag === 'SELECT' ||
+        tag === 'TEXTAREA' ||
+        target?.isContentEditable
+      ) {
+        return;
+      }
+
+      if (e.code === 'Space') {
+        if (tag === 'BUTTON' || tag === 'A') return;
+        e.preventDefault();
+        handleTogglePlay();
+      } else if (e.key === 'r' || e.key === 'R') {
+        e.preventDefault();
+        handleReset();
+      } else if (e.key === 'h' || e.key === 'H') {
+        e.preventDefault();
+        setShowHeatmap((prev) => !prev);
+      }
+    };
+
+    window.addEventListener('keydown', onKeyDown);
+    return () => window.removeEventListener('keydown', onKeyDown);
+  }, [isBatchModalOpen, handleTogglePlay, handleReset]);
+
+  // Signature Bottleneck-to-Canvas Inspection
+  const handleSelectBottleneck = useCallback(
+    (edgeId: string) => {
+      setHighlightedEdgeId((prev) => {
+        if (prev === edgeId) return null;
+        const edge = activeGraph.getEdge(edgeId);
+        if (edge) {
+          const u = activeGraph.getNode(edge.from);
+          const v = activeGraph.getNode(edge.to);
+          if (u && v) {
+            setSelectedFloor(u.floor === v.floor ? u.floor : 0);
+          }
+        }
+        canvasSectionRef.current?.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
+        return edgeId;
+      });
+    },
+    [activeGraph]
+  );
 
   // JSON Import / Export
   const fileInputRef = useRef<HTMLInputElement | null>(null);
@@ -300,6 +361,7 @@ export const App: React.FC = () => {
         setCustomBuilding(res.data);
         setSelectedBuildingId(res.data.metadata.id);
         setSelectedFloor(0);
+        setHighlightedEdgeId(null);
         setBatchResults([]);
         setImportFeedback({
           type: 'success',
@@ -328,22 +390,22 @@ export const App: React.FC = () => {
   const hasStarted = metrics.timeS > 0;
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col overflow-x-hidden">
+    <div className="min-h-screen bg-[#0b0f19] text-slate-50 flex flex-col overflow-x-hidden">
       {/* Top Bar */}
-      <header className="bg-white border-b border-slate-200 sticky top-0 z-40">
-        <div className="max-w-[1440px] mx-auto px-3 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
+      <header className="bg-[#131a2a] border-b border-white/[0.08] sticky top-0 z-40">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-2.5 flex flex-wrap items-center justify-between gap-2.5">
           {/* Brand */}
           <div className="flex items-center gap-2.5 shrink-0">
-            <div className="w-8 h-8 rounded-lg bg-blue-600 text-white flex items-center justify-center">
+            <div className="w-8 h-8 rounded-lg bg-blue-600/20 border border-blue-400/35 text-blue-300 flex items-center justify-center">
               <Building2 className="w-4 h-4" />
             </div>
-            <span className="font-bold text-base tracking-tight text-slate-900">
+            <span className="font-bold text-base tracking-tight text-slate-50">
               EvacFlow
             </span>
-            <div className="h-5 w-px bg-slate-200 hidden sm:block ml-0.5" />
+            <div className="h-5 w-px bg-white/[0.1] hidden sm:block ml-0.5" />
           </div>
 
-          {/* Building Selector + Validation Badge (full row on <sm, inline on sm+) */}
+          {/* Building Selector + Validation Badge */}
           <div className="order-3 sm:order-none w-full sm:w-auto flex items-center gap-2 min-w-0 sm:flex-1">
             <label htmlFor="building-model-select" className="sr-only">
               Building Model
@@ -352,7 +414,7 @@ export const App: React.FC = () => {
               id="building-model-select"
               value={selectedBuildingId}
               onChange={(e) => handleBuildingChange(e.target.value)}
-              className="bg-slate-50 border border-slate-300 rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-800 truncate flex-1 sm:flex-initial sm:max-w-xs hover:bg-white transition-colors"
+              className="bg-[#0b0f19] border border-white/[0.1] rounded-lg px-2.5 py-1.5 text-xs font-medium text-slate-100 truncate flex-1 sm:flex-initial sm:max-w-xs hover:bg-[#1c253b] transition-colors cursor-pointer"
             >
               <option value="building-6-courtyard-model">
                 Courtyard 4-Zone School (Building 6 Layout)
@@ -368,28 +430,28 @@ export const App: React.FC = () => {
             </select>
 
             {validation.isValid ? (
-              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-50 border border-emerald-200 text-emerald-800 text-[11px] font-medium shrink-0">
-                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-600" />
+              <span className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-emerald-500/15 border border-emerald-400/30 text-emerald-300 text-[11px] font-medium shrink-0">
+                <CheckCircle2 className="w-3.5 h-3.5 text-emerald-400" />
                 <span className="hidden sm:inline">Graph</span> Valid
               </span>
             ) : (
               <button
                 type="button"
                 onClick={() => setShowValidationDetails((v) => !v)}
-                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-50 border border-red-200 text-red-700 text-[11px] font-semibold hover:bg-red-100 transition-colors shrink-0"
+                className="inline-flex items-center gap-1 px-2 py-1 rounded-md bg-red-500/15 border border-red-400/35 text-red-200 text-[11px] font-semibold hover:bg-red-500/25 transition-colors shrink-0 cursor-pointer"
               >
-                <AlertCircle className="w-3.5 h-3.5" />
+                <AlertCircle className="w-3.5 h-3.5 text-red-400" />
                 {validation.issues.length} Issue(s)
               </button>
             )}
           </div>
 
           {/* Right: File & Batch Actions */}
-          <div className="flex items-center gap-1.5 sm:gap-2 shrink-0">
+          <div className="flex items-center gap-2 shrink-0">
             <button
               type="button"
               onClick={() => fileInputRef.current?.click()}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer"
               title="Import building JSON"
               aria-label="Import building JSON"
             >
@@ -407,7 +469,7 @@ export const App: React.FC = () => {
             <button
               type="button"
               onClick={handleExportJson}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer"
               title="Export building JSON"
               aria-label="Export building JSON"
             >
@@ -419,17 +481,20 @@ export const App: React.FC = () => {
               type="button"
               onClick={handleExportRunCsv}
               disabled={!validation.isValid}
-              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-slate-200 bg-white text-slate-700 hover:bg-slate-50 disabled:opacity-40 transition-colors"
+              className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-medium rounded-lg border border-white/[0.08] bg-[#1c253b] text-slate-200 hover:bg-[#24304c] hover:text-white disabled:opacity-40 transition-colors cursor-pointer"
               title="Export full scenario run metrics as CSV"
+              aria-label="Export run summary CSV"
             >
-              <Download className="w-3.5 h-3.5" />
+              <FileSpreadsheet className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Run CSV</span>
             </button>
 
             <button
               type="button"
               onClick={() => setIsBatchModalOpen(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg bg-slate-900 text-white hover:bg-slate-800 transition-colors"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-semibold rounded-lg border border-blue-400/35 bg-blue-600/20 text-blue-200 hover:bg-blue-600/30 hover:text-white transition-colors cursor-pointer"
+              title="Batch compare strategies"
+              aria-label="Open batch strategy comparison"
             >
               <BarChart3 className="w-3.5 h-3.5" />
               <span className="hidden sm:inline">Batch Compare</span>
@@ -439,21 +504,21 @@ export const App: React.FC = () => {
       </header>
 
       {/* Main Content Workbench */}
-      <main className="max-w-[1440px] mx-auto w-full px-3 sm:px-6 py-4 sm:py-5 space-y-5 flex-1">
+      <main className="max-w-[1440px] mx-auto w-full px-4 sm:px-6 py-3.5 space-y-3.5 flex-1">
         {/* Import Feedback Banner */}
         {importFeedback && (
           <div
             className={`px-4 py-2.5 rounded-xl border text-xs flex items-center justify-between gap-2 ${
               importFeedback.type === 'success'
-                ? 'bg-emerald-50 border-emerald-200 text-emerald-800'
-                : 'bg-red-50 border-red-200 text-red-800'
+                ? 'bg-emerald-500/15 border-emerald-400/35 text-emerald-200'
+                : 'bg-red-500/15 border-red-400/35 text-red-200'
             }`}
           >
             <span className="font-medium">{importFeedback.message}</span>
             <button
               type="button"
               onClick={() => setImportFeedback(null)}
-              className="p-1 rounded hover:bg-black/5"
+              className="p-1 rounded hover:bg-white/10 transition-colors cursor-pointer"
               aria-label="Dismiss notification"
             >
               <X className="w-3.5 h-3.5" />
@@ -463,11 +528,11 @@ export const App: React.FC = () => {
 
         {/* Validation Details Panel */}
         {!validation.isValid && (showValidationDetails || validation.issues.length > 0) && (
-          <div className="bg-red-50 border border-red-200 rounded-xl p-4 space-y-2">
-            <h2 className="text-xs font-bold text-red-900">
+          <div className="bg-red-500/10 border border-red-400/35 rounded-xl p-4 space-y-2">
+            <h2 className="text-xs font-bold text-red-200">
               Building Graph Validation Errors — Fix before running simulation
             </h2>
-            <ul className="space-y-1 text-xs text-red-800">
+            <ul className="space-y-1 text-xs text-red-300">
               {validation.issues.map((issue, idx) => (
                 <li key={idx}>
                   <span className="font-semibold">[{issue.code}]</span> {issue.message}
@@ -478,9 +543,12 @@ export const App: React.FC = () => {
         )}
 
         {/* Primary Above-the-Fold Simulation Workbench */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-5 items-stretch">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-4 items-stretch">
           {/* Left: Floor Plan Canvas & Docked Transport Controls */}
-          <div className="lg:col-span-8 xl:col-span-9 bg-white border border-slate-200 rounded-xl overflow-hidden flex flex-col">
+          <div
+            ref={canvasSectionRef}
+            className="lg:col-span-8 xl:col-span-9 bg-[#131a2a] border border-white/[0.08] rounded-xl overflow-hidden flex flex-col"
+          >
             <TransportBar
               isPlaying={isPlaying}
               isCompleted={isCompleted}
@@ -508,6 +576,8 @@ export const App: React.FC = () => {
               showHeatmap={showHeatmap}
               snapshots={snapshots}
               segmentManager={engineRef.current?.getSegmentManager()}
+              highlightedEdgeId={highlightedEdgeId}
+              onClearHighlight={() => setHighlightedEdgeId(null)}
             />
           </div>
 
@@ -517,7 +587,10 @@ export const App: React.FC = () => {
               scenario={scenario}
               onScenarioChange={(sc) => {
                 setScenario(sc);
-                setConfigNotice('Reset for ' + sc);
+                setHighlightedEdgeId(null);
+                const label =
+                  sc === 'BASELINE' ? 'Baseline' : sc === 'ZONING' ? 'Zoning' : 'Staggered';
+                setConfigNotice(`Reset for ${label}`);
               }}
               availableZones={availableZones}
               availableStairwells={availableStairwells}
@@ -564,6 +637,9 @@ export const App: React.FC = () => {
           isCompleted={isCompleted}
           isPlaying={isPlaying}
           onOpenBatchModal={() => setIsBatchModalOpen(true)}
+          highlightedEdgeId={highlightedEdgeId}
+          onHighlightEdge={setHighlightedEdgeId}
+          onSelectBottleneck={handleSelectBottleneck}
         />
       </main>
 
@@ -583,11 +659,11 @@ export const App: React.FC = () => {
       />
 
       {/* Honest Prototype & Synthetic Data Footer */}
-      <footer className="border-t border-slate-200 bg-white mt-8">
-        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-500">
+      <footer className="border-t border-white/[0.08] bg-[#131a2a] mt-4">
+        <div className="max-w-[1440px] mx-auto px-4 sm:px-6 py-3 flex flex-wrap items-center justify-between gap-2 text-xs text-slate-400">
           <span>
             EvacFlow · Dataset:{' '}
-            <strong className="font-medium text-slate-700">
+            <strong className="font-medium text-slate-200">
               {activeBuilding.metadata.name}
             </strong>{' '}
             ({activeBuilding.metadata.source})

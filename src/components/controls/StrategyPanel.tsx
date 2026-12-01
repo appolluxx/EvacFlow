@@ -48,12 +48,12 @@ const SCENARIO_OPTIONS: {
 ];
 
 const ZONE_DISPLAY: Record<string, { label: string; dotClass: string }> = {
-  ZONE_GREEN: { label: 'Green Zone (NW)', dotClass: 'bg-emerald-600' },
-  ZONE_BLUE: { label: 'Blue Zone (NE)', dotClass: 'bg-blue-600' },
-  ZONE_PINK: { label: 'Pink Zone (SW)', dotClass: 'bg-pink-600' },
-  ZONE_ORANGE: { label: 'Orange Zone (SE)', dotClass: 'bg-orange-600' },
-  ZONE_WEST: { label: 'West Zone', dotClass: 'bg-indigo-600' },
-  ZONE_EAST: { label: 'East Zone', dotClass: 'bg-teal-600' },
+  ZONE_GREEN: { label: 'Green Zone (NW)', dotClass: 'bg-emerald-400' },
+  ZONE_BLUE: { label: 'Blue Zone (NE)', dotClass: 'bg-sky-400' },
+  ZONE_PINK: { label: 'Pink Zone (SW)', dotClass: 'bg-pink-400' },
+  ZONE_ORANGE: { label: 'Orange Zone (SE)', dotClass: 'bg-orange-400' },
+  ZONE_WEST: { label: 'West Zone', dotClass: 'bg-indigo-400' },
+  ZONE_EAST: { label: 'East Zone', dotClass: 'bg-teal-400' },
 };
 
 function formatStairLabel(stairId: string): string {
@@ -92,13 +92,13 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       : 0;
 
   return (
-    <aside className="bg-white border border-slate-200 rounded-xl flex flex-col divide-y divide-slate-200">
-      {/* Section 1: Evacuation Strategy */}
+    <aside className="h-full bg-[#131a2a] border border-white/[0.08] rounded-xl flex flex-col divide-y divide-white/[0.08]">
+      {/* Strategy Selector */}
       <div className="p-4 space-y-3">
-        <div className="flex items-center justify-between">
-          <h2 className="text-sm font-semibold text-slate-900">Evacuation Strategy</h2>
+        <div className="flex items-center justify-between gap-2">
+          <h2 className="text-sm font-semibold text-slate-50">Evacuation Strategy</h2>
           {configNotice && (
-            <span className="text-[11px] font-medium text-blue-700 bg-blue-50 px-2 py-0.5 rounded">
+            <span className="text-[11px] font-medium text-blue-300 bg-blue-500/15 border border-blue-400/30 px-2 py-0.5 rounded">
               {configNotice}
             </span>
           )}
@@ -114,29 +114,23 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                 role="radio"
                 aria-checked={active}
                 onClick={() => onScenarioChange(opt.id)}
-                className={`w-full text-left p-3 rounded-lg border transition-colors ${
+                className={`w-full text-left p-3 rounded-lg border transition-colors duration-150 cursor-pointer ${
                   active
-                    ? 'border-blue-600 bg-blue-50/70'
-                    : 'border-slate-200 bg-white hover:bg-slate-50'
+                    ? 'border-blue-500/70 bg-[#1c253b]'
+                    : 'border-white/[0.08] bg-[#0b0f19]/60 hover:bg-[#1c253b]/70'
                 }`}
               >
                 <div className="flex items-center justify-between">
-                  <span
-                    className={`text-xs font-semibold ${
-                      active ? 'text-blue-950' : 'text-slate-900'
-                    }`}
-                  >
-                    {opt.title}
-                  </span>
+                  <span className="text-xs font-semibold text-slate-50">{opt.title}</span>
                   <span
                     className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
-                      active ? 'border-blue-600 bg-blue-600' : 'border-slate-300'
+                      active ? 'border-blue-500 bg-blue-500' : 'border-slate-600'
                     }`}
                   >
                     {active && <span className="w-1.5 h-1.5 rounded-full bg-white" />}
                   </span>
                 </div>
-                <p className="text-[11px] text-slate-600 mt-1 leading-relaxed">
+                <p className="text-[11px] text-slate-400 mt-1 leading-relaxed">
                   {opt.description}
                 </p>
               </button>
@@ -145,18 +139,18 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
         </div>
       </div>
 
-      {/* Section 2: Contextual Strategy Settings (Zoning / Staggered) */}
+      {/* Contextual Strategy Settings */}
       {scenario === 'ZONING' && availableZones.length > 0 && (
-        <div className="p-4 space-y-2.5 bg-slate-50/70">
-          <h3 className="text-xs font-semibold text-slate-900">Zone Stairwell Assignments</h3>
+        <div className="p-4 space-y-2.5 bg-[#0b0f19]/40">
+          <h3 className="text-xs font-semibold text-slate-200">Zone Stairwell Assignments</h3>
           <div className="space-y-2">
             {availableZones.map((zoneId) => {
-              const info = ZONE_DISPLAY[zoneId] ?? { label: zoneId, dotClass: 'bg-slate-500' };
+              const info = ZONE_DISPLAY[zoneId] ?? { label: zoneId, dotClass: 'bg-slate-400' };
               return (
                 <div key={zoneId} className="flex items-center justify-between gap-2">
                   <label
                     htmlFor={`zone-select-${zoneId}`}
-                    className="inline-flex items-center gap-2 text-xs font-medium text-slate-700"
+                    className="inline-flex items-center gap-2 text-xs font-medium text-slate-300"
                   >
                     <span className={`w-2.5 h-2.5 rounded-xs ${info.dotClass}`} />
                     {info.label}
@@ -165,7 +159,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                     id={`zone-select-${zoneId}`}
                     value={zoneAssignments[zoneId] || ''}
                     onChange={(e) => onZoneAssignmentChange(zoneId, e.target.value)}
-                    className="bg-white border border-slate-300 rounded-md px-2 py-1 text-xs text-slate-800 font-medium"
+                    className="h-7 bg-[#1c253b] border border-white/[0.1] rounded-md px-2 text-xs text-slate-100 font-medium"
                   >
                     {availableStairwells.map((sw) => (
                       <option key={sw} value={sw}>
@@ -181,17 +175,20 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
       )}
 
       {scenario === 'STAGGERED' && (
-        <div className="p-4 space-y-2.5 bg-slate-50/70">
+        <div className="p-4 space-y-2.5 bg-[#0b0f19]/40">
           <div className="flex items-center justify-between">
-            <h3 className="text-xs font-semibold text-slate-900">Floor Departure Delays</h3>
-            <span className="text-[11px] text-slate-500">seconds</span>
+            <h3 className="text-xs font-semibold text-slate-200">Floor Departure Delays</h3>
+            <span className="text-[11px] text-slate-400">seconds</span>
           </div>
           <div className="grid grid-cols-3 gap-2">
             {availableFloors.map((floor) => (
-              <div key={floor} className="bg-white border border-slate-200 rounded-md p-2">
+              <div
+                key={floor}
+                className="bg-[#1c253b] border border-white/[0.08] rounded-md p-2"
+              >
                 <label
                   htmlFor={`delay-floor-${floor}`}
-                  className="block text-[11px] font-medium text-slate-600 mb-1"
+                  className="block text-[11px] font-medium text-slate-400 mb-1"
                 >
                   Floor {floor}
                 </label>
@@ -206,23 +203,23 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                     onChange={(e) =>
                       onFloorDelayChange(floor, Math.max(0, Number(e.target.value) || 0))
                     }
-                    className="w-full text-xs font-semibold text-slate-900 tabular-nums bg-transparent focus:outline-none"
+                    className="w-full text-xs font-semibold font-mono text-slate-50 tabular-nums bg-transparent focus:outline-none"
                   />
                   <span className="text-[11px] text-slate-400">s</span>
                 </div>
               </div>
             ))}
           </div>
-          <p className="text-[11px] text-slate-500">
-            Analysis parameter only — not a directive for real emergency response.
+          <p className="text-[11px] text-slate-400">
+            Analysis parameter only — not a directive for real emergencies.
           </p>
         </div>
       )}
 
-      {/* Section 3: Seed & Agent Movement Settings */}
+      {/* Seed & Movement Parameters */}
       <div className="p-4 space-y-3">
         <div className="flex items-center justify-between gap-2">
-          <label htmlFor="sim-seed-input" className="text-xs font-semibold text-slate-900">
+          <label htmlFor="sim-seed-input" className="text-xs font-semibold text-slate-200">
             Random Seed
           </label>
           <div className="flex items-center gap-1.5">
@@ -231,12 +228,12 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
               type="number"
               value={seed}
               onChange={(e) => onSeedChange(Number(e.target.value) || 1)}
-              className="w-20 bg-white border border-slate-300 rounded-md px-2 py-1 text-xs font-medium text-slate-900 tabular-nums"
+              className="w-20 h-7 bg-[#0b0f19] border border-white/[0.1] rounded-md px-2 text-xs font-mono font-medium text-slate-100 tabular-nums"
             />
             <button
               type="button"
               onClick={() => onSeedChange(Math.floor(1000 + Math.random() * 9000))}
-              className="p-1.5 rounded-md border border-slate-200 text-slate-600 hover:bg-slate-100 hover:text-slate-900 transition-colors"
+              className="h-7 w-7 inline-flex items-center justify-center rounded-md border border-white/[0.08] bg-[#1c253b] text-slate-300 hover:bg-[#24304c] hover:text-white transition-colors cursor-pointer"
               title="Generate random seed"
               aria-label="Generate random seed"
             >
@@ -250,7 +247,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
           <button
             type="button"
             onClick={() => setShowPhysics((p) => !p)}
-            className="flex items-center gap-1 text-xs font-medium text-slate-600 hover:text-slate-900 transition-colors"
+            className="flex items-center gap-1 text-xs font-medium text-slate-400 hover:text-slate-100 transition-colors cursor-pointer"
           >
             {showPhysics ? (
               <ChevronDown className="w-3.5 h-3.5" />
@@ -261,13 +258,14 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
           </button>
 
           {showPhysics && (
-            <div className="mt-2.5 p-3 rounded-lg bg-slate-50 border border-slate-200 space-y-2.5 text-xs">
+            <div className="mt-2.5 p-3 rounded-lg bg-[#0b0f19]/60 border border-white/[0.08] space-y-2.5 text-xs">
               <div className="grid grid-cols-2 gap-2">
                 <div>
-                  <label className="block text-[11px] text-slate-600 mb-1">
+                  <label htmlFor="speed-min-input" className="block text-[11px] text-slate-400 mb-1">
                     Min Speed (m/s)
                   </label>
                   <input
+                    id="speed-min-input"
                     type="number"
                     step={0.1}
                     min={0.5}
@@ -280,14 +278,15 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                         stairSpeedFactor
                       )
                     }
-                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs tabular-nums"
+                    className="w-full h-7 bg-[#1c253b] border border-white/[0.1] rounded px-2 text-xs font-mono text-slate-100 tabular-nums"
                   />
                 </div>
                 <div>
-                  <label className="block text-[11px] text-slate-600 mb-1">
+                  <label htmlFor="speed-max-input" className="block text-[11px] text-slate-400 mb-1">
                     Max Speed (m/s)
                   </label>
                   <input
+                    id="speed-max-input"
                     type="number"
                     step={0.1}
                     min={walkingSpeedMin}
@@ -300,13 +299,16 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                         stairSpeedFactor
                       )
                     }
-                    className="w-full bg-white border border-slate-300 rounded px-2 py-1 text-xs tabular-nums"
+                    className="w-full h-7 bg-[#1c253b] border border-white/[0.1] rounded px-2 text-xs font-mono text-slate-100 tabular-nums"
                   />
                 </div>
               </div>
               <div className="flex items-center justify-between gap-2">
-                <label className="text-[11px] text-slate-600">Stair Speed Factor</label>
+                <label htmlFor="stair-factor-input" className="text-[11px] text-slate-400">
+                  Stair Speed Factor
+                </label>
                 <input
+                  id="stair-factor-input"
                   type="number"
                   step={0.05}
                   min={0.2}
@@ -319,7 +321,7 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
                       Math.min(1.0, Math.max(0.2, Number(e.target.value) || 0.6))
                     )
                   }
-                  className="w-20 bg-white border border-slate-300 rounded px-2 py-1 text-xs tabular-nums"
+                  className="w-20 h-7 bg-[#1c253b] border border-white/[0.1] rounded px-2 text-xs font-mono text-slate-100 tabular-nums"
                 />
               </div>
             </div>
@@ -327,56 +329,64 @@ export const StrategyPanel: React.FC<StrategyPanelProps> = ({
         </div>
       </div>
 
-      {/* Section 4: Live Occupant Status Breakdown */}
+      {/* Live Occupant Status */}
       <div className="p-4 space-y-3 mt-auto">
         <div className="flex items-center justify-between">
-          <h3 className="text-xs font-semibold text-slate-900">Live Occupant Status</h3>
+          <h3 className="text-xs font-semibold text-slate-200">Live Occupant Status</h3>
           <span
-            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full ${
+            className={`text-[11px] font-semibold px-2 py-0.5 rounded-full border ${
               isCompleted
-                ? 'bg-emerald-50 text-emerald-700 border border-emerald-200'
+                ? 'bg-emerald-500/15 text-emerald-300 border-emerald-400/30'
                 : isPlaying
-                  ? 'bg-blue-50 text-blue-700 border border-blue-200'
-                  : 'bg-slate-100 text-slate-700'
+                  ? 'bg-blue-500/15 text-blue-300 border-blue-400/30'
+                  : metrics.timeS > 0
+                    ? 'bg-amber-500/15 text-amber-300 border-amber-400/35'
+                    : 'bg-[#1c253b] text-slate-300 border-white/[0.08]'
             }`}
           >
-            {isCompleted ? 'Completed' : isPlaying ? 'Running' : 'Ready'}
+            {isCompleted
+              ? 'Completed'
+              : isPlaying
+                ? 'Running'
+                : metrics.timeS > 0
+                  ? 'Paused'
+                  : 'Ready'}
           </span>
         </div>
 
-        {/* Progress Bar */}
         <div>
-          <div className="flex justify-between text-xs mb-1 tabular-nums">
-            <span className="text-slate-600">Evacuated</span>
-            <span className="font-semibold text-slate-900">
+          <div className="flex justify-between text-xs mb-1.5 tabular-nums">
+            <span className="text-slate-400">Evacuated</span>
+            <span className="font-mono font-semibold text-slate-100">
               {metrics.evacuatedCount} / {metrics.totalOccupants} ({evacPct}%)
             </span>
           </div>
-          <div className="w-full h-2 rounded-full bg-slate-100 overflow-hidden">
+          <div className="w-full h-2 rounded-full bg-[#0b0f19] overflow-hidden border border-white/[0.06]">
             <div
-              className="h-full bg-emerald-600 transition-all duration-200"
+              className="h-full bg-emerald-500 transition-all duration-200"
               style={{ width: `${evacPct}%` }}
             />
           </div>
         </div>
 
-        {/* Clean 2x2 Breakdown Grid */}
         <div className="grid grid-cols-2 gap-2 text-xs tabular-nums">
-          <div className="px-2.5 py-1.5 rounded-md bg-slate-50 border border-slate-200 flex justify-between">
-            <span className="text-slate-600">Waiting</span>
-            <span className="font-semibold text-slate-900">{metrics.waitingCount}</span>
+          <div className="px-2.5 py-2 rounded-lg bg-[#0b0f19]/60 border border-white/[0.06] flex justify-between">
+            <span className="text-slate-400">Waiting</span>
+            <span className="font-mono font-semibold text-slate-200">{metrics.waitingCount}</span>
           </div>
-          <div className="px-2.5 py-1.5 rounded-md bg-blue-50/60 border border-blue-200 flex justify-between">
-            <span className="text-blue-900">Moving</span>
-            <span className="font-semibold text-blue-700">{metrics.movingCount}</span>
+          <div className="px-2.5 py-2 rounded-lg bg-blue-500/10 border border-blue-400/25 flex justify-between">
+            <span className="text-blue-200">Moving</span>
+            <span className="font-mono font-semibold text-blue-300">{metrics.movingCount}</span>
           </div>
-          <div className="px-2.5 py-1.5 rounded-md bg-red-50/60 border border-red-200 flex justify-between">
-            <span className="text-red-900">Queued</span>
-            <span className="font-semibold text-red-700">{metrics.queuedCount}</span>
+          <div className="px-2.5 py-2 rounded-lg bg-red-500/10 border border-red-400/25 flex justify-between">
+            <span className="text-red-200">Queued</span>
+            <span className="font-mono font-semibold text-red-300">{metrics.queuedCount}</span>
           </div>
-          <div className="px-2.5 py-1.5 rounded-md bg-emerald-50/60 border border-emerald-200 flex justify-between">
-            <span className="text-emerald-900">Exited</span>
-            <span className="font-semibold text-emerald-700">{metrics.evacuatedCount}</span>
+          <div className="px-2.5 py-2 rounded-lg bg-emerald-500/10 border border-emerald-400/25 flex justify-between">
+            <span className="text-emerald-200">Exited</span>
+            <span className="font-mono font-semibold text-emerald-300">
+              {metrics.evacuatedCount}
+            </span>
           </div>
         </div>
       </div>
