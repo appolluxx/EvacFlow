@@ -25,10 +25,15 @@ export interface SimulationMetrics {
   timeS: number;
   evacuatedCount: number;
   totalOccupants: number;
+  waitingCount: number;
+  movingCount: number;
+  queuedCount: number;
+  unassignedCount: number;
   activeBottlenecks: number;
   currentDensityPpm2: number;
   peakDensityPpm2: number;
-  queuedCount: number;
+  maxIndividualWaitS: number;
+  meanQueueWaitS: number;
 }
 
 export interface RunResult {

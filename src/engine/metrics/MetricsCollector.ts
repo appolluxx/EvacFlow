@@ -32,9 +32,14 @@ export class MetricsCollector {
     this.totalOccupants = totalOccupants;
 
     for (const edge of graph.getAllEdges()) {
+      const fromNode = graph.getNode(edge.from);
+      const toNode = graph.getNode(edge.to);
+      const fromLabel = fromNode?.label ?? edge.from;
+      const toLabel = toNode?.label ?? edge.to;
+
       this.edgeMetrics.set(edge.id, {
         edgeId: edge.id,
-        edgeLabel: `${edge.from} -> ${edge.to}`,
+        edgeLabel: `${fromLabel} → ${toLabel}`,
         isStair: edge.isStair,
         peakDensityPpm2: 0,
         timeAbove2Ppm2S: 0,
@@ -48,20 +53,42 @@ export class MetricsCollector {
   public recordStep(
     agents: Agent[],
     segmentManager: SegmentManager,
-    _queueManager: QueueManager,
+    queueManager: QueueManager,
     currentTimeS: number,
     dt: number
   ): SimulationMetrics {
     let evacuatedCount = 0;
     let queuedCount = 0;
+    let movingCount = 0;
+    let waitingCount = 0;
+    let unassignedCount = 0;
+    let maxWaitS = 0;
     let currentStepPeakDensity = 0;
 
     for (const agent of agents) {
-      if (agent.state === 'EVACUATED') evacuatedCount++;
-      else if (agent.state === 'QUEUED') queuedCount++;
+      if (agent.totalWaitTimeS > maxWaitS) {
+        maxWaitS = agent.totalWaitTimeS;
+      }
+      switch (agent.state) {
+        case 'EVACUATED':
+          evacuatedCount++;
+          break;
+        case 'QUEUED':
+          queuedCount++;
+          break;
+        case 'MOVING':
+          movingCount++;
+          break;
+        case 'WAITING':
+          waitingCount++;
+          break;
+        case 'UNASSIGNED':
+          unassignedCount++;
+          break;
+      }
     }
 
-    // Sample edge densities and bottleneck durations
+    // Sample edge densities, active queues, and bottleneck durations
     let activeBottlenecks = 0;
 
     for (const [edgeId, metric] of this.edgeMetrics.entries()) {
@@ -88,6 +115,12 @@ export class MetricsCollector {
       if (edgeMaxDensity >= 3.0) {
         metric.timeAbove3Ppm2S += dt;
       }
+
+      const activeQueueLen = queueManager.getActiveQueueLengthForEdge(edgeId);
+      if (activeQueueLen > metric.maxQueueLength) {
+        metric.maxQueueLength = activeQueueLen;
+      }
+      metric.totalWaitTimeS = queueManager.getTotalWaitTimeForEdge(edgeId);
     }
 
     if (currentStepPeakDensity > this.peakDensitySoFar) {
@@ -95,7 +128,10 @@ export class MetricsCollector {
     }
 
     // Record time series point every 1.0s or at start/end
-    if (currentTimeS - this.lastTimeSeriesRecordedS >= 1.0 || evacuatedCount === this.totalOccupants) {
+    if (
+      currentTimeS - this.lastTimeSeriesRecordedS >= 1.0 ||
+      evacuatedCount === this.totalOccupants
+    ) {
       this.timeSeries.push({
         timeS: Math.round(currentTimeS * 10) / 10,
         evacuatedCount,
@@ -103,14 +139,25 @@ export class MetricsCollector {
       this.lastTimeSeriesRecordedS = currentTimeS;
     }
 
+    const waitRecords = queueManager.getWaitRecords();
+    const meanQueueWaitS =
+      waitRecords.length > 0
+        ? waitRecords.reduce((sum, r) => sum + r.durationS, 0) / waitRecords.length
+        : 0;
+
     return {
       timeS: currentTimeS,
       evacuatedCount,
       totalOccupants: this.totalOccupants,
+      waitingCount,
+      movingCount,
+      queuedCount,
+      unassignedCount,
       activeBottlenecks,
       currentDensityPpm2: Math.round(currentStepPeakDensity * 100) / 100,
       peakDensityPpm2: Math.round(this.peakDensitySoFar * 100) / 100,
-      queuedCount,
+      maxIndividualWaitS: Math.round(maxWaitS * 10) / 10,
+      meanQueueWaitS: Math.round(meanQueueWaitS * 10) / 10,
     };
   }
 
@@ -148,7 +195,11 @@ export class MetricsCollector {
       scenario: this.scenario,
       seed: this.seed,
       completed,
-      totalEvacuationTimeS: completed ? (lastEvacTimeS !== null ? Math.round(lastEvacTimeS * 10) / 10 : currentTimeS) : null,
+      totalEvacuationTimeS: completed
+        ? lastEvacTimeS !== null
+          ? Math.round(lastEvacTimeS * 10) / 10
+          : currentTimeS
+        : null,
       peakDensityPpm2: Math.round(this.peakDensitySoFar * 100) / 100,
       maxIndividualWaitS: Math.round(maxWaitS * 10) / 10,
       meanQueueWaitS: Math.round(meanQueueWaitS * 10) / 10,

@@ -10,6 +10,15 @@ import { QueueManager } from './movement/QueueManager';
 import { MovementEngine } from './movement/MovementEngine';
 import { MetricsCollector, EdgeBottleneckMetric } from './metrics/MetricsCollector';
 
+function hashString(str: string): number {
+  let h = 2166136261;
+  for (let i = 0; i < str.length; i++) {
+    h ^= str.charCodeAt(i);
+    h = Math.imul(h, 16777619);
+  }
+  return h >>> 0;
+}
+
 export class SimulationEngine {
   private graph: Graph;
   private config: SimulationConfig;
@@ -22,6 +31,10 @@ export class SimulationEngine {
   private currentTimeS = 0;
   private currentMetrics: SimulationMetrics;
   private isFinished = false;
+
+  // Precomputed room index for deterministic grid placement when WAITING
+  private roomSlotIndex: Map<string, { index: number; total: number }> = new Map();
+  private agentLateralOffset: Map<string, number> = new Map();
 
   constructor(data: BuildingData, config: SimulationConfig) {
     this.graph = new Graph(data);
@@ -36,6 +49,25 @@ export class SimulationEngine {
 
     // 1. Create seeded agents
     this.agents = AgentFactory.createAgents(this.graph, this.config);
+
+    // Build visual placement slots (purely visual; never affects physics)
+    const roomCounts = new Map<string, number>();
+    for (const a of this.agents) {
+      const idx = roomCounts.get(a.originNodeId) ?? 0;
+      roomCounts.set(a.originNodeId, idx + 1);
+    }
+    const roomSeen = new Map<string, number>();
+    for (const a of this.agents) {
+      const idx = roomSeen.get(a.originNodeId) ?? 0;
+      roomSeen.set(a.originNodeId, idx + 1);
+      this.roomSlotIndex.set(a.id, {
+        index: idx,
+        total: roomCounts.get(a.originNodeId) ?? 1,
+      });
+      // Deterministic lateral offset in [-0.55m, +0.55m] for corridor readability
+      const norm = (hashString(a.id) % 1000) / 999; // [0, 1]
+      this.agentLateralOffset.set(a.id, (norm - 0.5) * 1.1);
+    }
 
     // 2. Assign routes based on scenario
     const assignments = RouteGenerator.assignRoutes(this.graph, this.agents, this.config);
@@ -129,8 +161,20 @@ export class SimulationEngine {
       if (agent.state === 'WAITING' || agent.state === 'UNASSIGNED') {
         const origin = this.graph.getNode(agent.originNodeId);
         if (origin) {
-          x = origin.x;
-          y = origin.y;
+          const slot = this.roomSlotIndex.get(agent.id);
+          if (slot && slot.total > 1) {
+            const cols = Math.ceil(Math.sqrt(slot.total));
+            const rows = Math.ceil(slot.total / cols);
+            const col = slot.index % cols;
+            const row = Math.floor(slot.index / cols);
+            const dx = cols > 1 ? ((col / (cols - 1)) - 0.5) * 3.0 : 0;
+            const dy = rows > 1 ? ((row / (rows - 1)) - 0.5) * 2.4 : 0;
+            x = origin.x + dx;
+            y = origin.y + dy;
+          } else {
+            x = origin.x;
+            y = origin.y;
+          }
           floor = origin.floor;
         }
       } else if (agent.state === 'EVACUATED') {
@@ -147,9 +191,29 @@ export class SimulationEngine {
           const v = this.graph.getNode(agent.path[agent.pathIndex + 1]);
 
           if (u && v) {
-            const frac = edge.lengthM > 0 ? Math.min(1, Math.max(0, agent.distanceOnEdgeM / edge.lengthM)) : 0;
-            x = u.x + frac * (v.x - u.x);
-            y = u.y + frac * (v.y - u.y);
+            const frac =
+              edge.lengthM > 0
+                ? Math.min(1, Math.max(0, agent.distanceOnEdgeM / edge.lengthM))
+                : 0;
+            const baseX = u.x + frac * (v.x - u.x);
+            const baseY = u.y + frac * (v.y - u.y);
+
+            // Perpendicular vector for clean corridor lane spread
+            const segDx = v.x - u.x;
+            const segDy = v.y - u.y;
+            const segLen = Math.hypot(segDx, segDy);
+            const lat = this.agentLateralOffset.get(agent.id) ?? 0;
+
+            if (segLen > 0.01) {
+              const nx = -segDy / segLen;
+              const ny = segDx / segLen;
+              x = baseX + nx * lat;
+              y = baseY + ny * lat;
+            } else {
+              x = baseX;
+              y = baseY;
+            }
+
             // If stair edge, floor transitions halfway
             floor = frac < 0.5 ? u.floor : v.floor;
           }

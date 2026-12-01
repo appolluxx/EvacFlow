@@ -14,6 +14,7 @@ export class QueueManager {
   private agentInQueue: Map<string, { queueKey: string; entry: QueueEntry }> = new Map();
   private sequenceCounter = 0;
   private waitRecords: QueueWaitRecord[] = [];
+  private waitTimeByEdge: Map<string, number> = new Map();
 
   public static getQueueKey(edgeId: string, segmentIndex: number): string {
     return `${edgeId}:${segmentIndex}`;
@@ -55,7 +56,6 @@ export class QueueManager {
   /**
    * Attempts to admit queued agents into target segments if storage capacity allows.
    * Enforces strict FIFO order based on queuedAtS and sequenceNumber.
-   * Returns list of admitted agent IDs.
    */
   public processQueues(
     segmentManager: SegmentManager,
@@ -93,6 +93,10 @@ export class QueueManager {
             targetSegmentIndex: segmentIndex,
             durationS: waitDurationS,
           });
+          this.waitTimeByEdge.set(
+            edgeId,
+            (this.waitTimeByEdge.get(edgeId) ?? 0) + waitDurationS
+          );
         } else {
           // Downstream segment full; cannot admit head of FIFO queue
           break;
@@ -119,6 +123,24 @@ export class QueueManager {
     return this.agentInQueue.size;
   }
 
+  /**
+   * Returns total number of agents currently queued waiting to enter any segment of edgeId.
+   */
+  public getActiveQueueLengthForEdge(edgeId: string): number {
+    let count = 0;
+    const prefix = `${edgeId}:`;
+    for (const [key, queue] of this.queues.entries()) {
+      if (key.startsWith(prefix)) {
+        count += queue.length;
+      }
+    }
+    return count;
+  }
+
+  public getTotalWaitTimeForEdge(edgeId: string): number {
+    return this.waitTimeByEdge.get(edgeId) ?? 0;
+  }
+
   public getWaitRecords(): QueueWaitRecord[] {
     return this.waitRecords;
   }
@@ -128,5 +150,6 @@ export class QueueManager {
     this.agentInQueue.clear();
     this.sequenceCounter = 0;
     this.waitRecords = [];
+    this.waitTimeByEdge.clear();
   }
 }

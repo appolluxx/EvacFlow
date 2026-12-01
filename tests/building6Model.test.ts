@@ -7,7 +7,7 @@ import { GraphValidator } from '../src/engine/graph/GraphValidator';
 import { Graph } from '../src/engine/graph/Graph';
 import { Dijkstra } from '../src/engine/graph/Dijkstra';
 
-describe('Building 6 (เฉลิมพระเกียรติ 72 พรรษา Inspired 2D Model)', () => {
+describe('Building 6 — 4-Zone Courtyard Model', () => {
   it('passes all 11 GraphValidator checks under Baseline and Zoning', () => {
     const baselineResult = GraphValidator.validate(building6Model, {
       scenario: 'BASELINE',

@@ -1,5 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import { defaultSchoolBuilding, DEFAULT_ZONE_ASSIGNMENTS, DEFAULT_FLOOR_DELAYS } from '../src/data/defaultSchoolBuilding';
+import { building6Model, BUILDING6_ZONE_ASSIGNMENTS, BUILDING6_FLOOR_DELAYS } from '../src/data/building6Model';
 import { SimulationEngine } from '../src/engine/SimulationEngine';
 import { SimulationConfig } from '../src/types/scenario';
 
@@ -97,6 +98,37 @@ describe('Headless SimulationEngine', () => {
       expect(Number.isFinite(snap.y)).toBe(true);
       expect([1, 2, 3]).toContain(snap.floor);
       expect(['WAITING', 'MOVING', 'QUEUED', 'EVACUATED', 'UNASSIGNED']).toContain(snap.state);
+    }
+  });
+
+  it('tracks queue lengths and human-readable edge labels in bottleneck metrics', () => {
+    const engine = new SimulationEngine(defaultSchoolBuilding, {
+      ...baseConfig,
+      timeStepS: 0.5,
+    });
+    engine.runUntilComplete(600);
+    const bottlenecks = engine.getEdgeBottlenecks();
+
+    expect(bottlenecks.length).toBeGreaterThan(0);
+    expect(bottlenecks.some((b) => b.maxQueueLength > 0)).toBe(true);
+    expect(bottlenecks.some((b) => b.edgeLabel.includes('→'))).toBe(true);
+  });
+
+  it('completes Building 6 evacuation across Baseline, Zoning, and Staggered with zero unassigned agents', () => {
+    for (const scenario of ['BASELINE', 'ZONING', 'STAGGERED'] as const) {
+      const engine = new SimulationEngine(building6Model, {
+        scenario,
+        timeStepS: 0.5,
+        playbackSpeed: 1,
+        floorDelaysS: BUILDING6_FLOOR_DELAYS,
+        zoneAssignments: BUILDING6_ZONE_ASSIGNMENTS,
+        randomSeed: 1001,
+      });
+
+      const res = engine.runUntilComplete(600);
+      expect(res.completed).toBe(true);
+      expect(res.evacuatedCount).toBe(res.totalOccupants);
+      expect(engine.getMetrics().unassignedCount).toBe(0);
     }
   });
 });
